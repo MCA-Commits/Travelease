@@ -10,6 +10,8 @@ import DestinationsPage from './pages/DestinationsPage'
 import AboutPage from './pages/AboutPage'
 import LoginPage from './pages/LoginPage'
 import SignupPage from './pages/SignupPage'
+import BookingPage from './pages/BookingPage'
+import BookingConfirmationPage from './pages/BookingConfirmationPage'
 
 function ScrollToTop() {
   const { pathname } = useLocation()
@@ -37,6 +39,10 @@ function AppRoutes() {
             <Route path="/about" element={<AboutPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/signup" element={<SignupPage />} />
+            <Route path="/packages" element={<BookingPage />} />
+            <Route path="/book" element={<BookingPage />} />
+            <Route path="/book/:id" element={<BookingPage />} />
+            <Route path="/booking-confirmation" element={<BookingConfirmationPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </PageTransition>

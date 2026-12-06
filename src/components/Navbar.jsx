@@ -92,6 +92,15 @@ export default function Navbar() {
             </li>
             <li>
               <NavLink
+                to="/book"
+                className={({ isActive }) => `nav-link ${isActive ? 'is-active' : ''}`}
+                onClick={closeMenu}
+              >
+                Tour Booking
+              </NavLink>
+            </li>
+            <li>
+              <NavLink
                 to="/about"
                 className={({ isActive }) => `nav-link ${isActive ? 'is-active' : ''}`}
                 onClick={closeMenu}
