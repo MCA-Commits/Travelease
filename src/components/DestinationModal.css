@@ -1,0 +1,226 @@
+.dest-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+  background: rgba(5, 5, 7, 0.82);
+  backdrop-filter: blur(10px);
+  animation: modalFadeIn 0.25s ease both;
+}
+
+@keyframes modalFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.dest-modal {
+  position: relative;
+  width: min(760px, 100%);
+  max-height: 90vh;
+  overflow-y: auto;
+  background: #121216;
+  border: 1px solid rgba(229, 9, 20, 0.45);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.9), 0 0 38px rgba(229, 9, 20, 0.22);
+  animation: modalPop 0.35s var(--transition-smooth) both;
+}
+
+@keyframes modalPop {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.dest-modal-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 5;
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(11, 11, 11, 0.78);
+  color: var(--white);
+  cursor: pointer;
+  transition: background-color 0.25s ease, border-color 0.25s ease, transform 0.25s ease;
+}
+
+.dest-modal-close:hover {
+  background: var(--primary-red);
+  border-color: var(--primary-red);
+  transform: rotate(90deg);
+}
+
+.dest-modal-hero {
+  position: relative;
+  height: 290px;
+  overflow: hidden;
+}
+
+.dest-modal-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.dest-modal-hero-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(11, 11, 11, 0.15) 0%,
+    rgba(11, 11, 11, 0.45) 55%,
+    #121216 100%
+  );
+}
+
+.dest-modal-hero-content {
+  position: absolute;
+  left: 1.75rem;
+  right: 1.75rem;
+  bottom: 1.25rem;
+}
+
+.dest-modal-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-bottom: 0.55rem;
+}
+
+.dest-modal-tag {
+  padding: 0.28rem 0.72rem;
+  border-radius: var(--radius-pill);
+  background: rgba(229, 9, 20, 0.2);
+  border: 1px solid rgba(229, 9, 20, 0.55);
+  color: var(--white);
+  font-size: 0.74rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.dest-modal-title {
+  font-size: clamp(1.75rem, 3vw, 2.3rem);
+  font-weight: 800;
+}
+
+.dest-modal-location {
+  color: var(--primary-red);
+  font-weight: 600;
+  font-size: 0.96rem;
+  margin-top: 0.2rem;
+}
+
+.dest-modal-body {
+  padding: 1.5rem 1.75rem 1.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.dest-modal-overview {
+  color: var(--text-secondary);
+  font-size: 0.99rem;
+  line-height: 1.75;
+}
+
+.dest-modal-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.9rem;
+}
+
+.dest-stat-box {
+  padding: 0.95rem 1rem;
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+}
+
+.dest-stat-label {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+.dest-stat-value {
+  font-size: 0.9rem;
+  color: var(--white);
+  font-weight: 600;
+}
+
+.dest-highlights-title {
+  font-size: 1.08rem;
+  font-weight: 700;
+  margin-bottom: 0.8rem;
+}
+
+.dest-highlights-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem 1.25rem;
+}
+
+.dest-highlights-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--text-secondary);
+  font-size: 0.93rem;
+}
+
+.highlight-dot {
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--primary-red);
+  box-shadow: 0 0 10px var(--primary-red);
+}
+
+.dest-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 0.35rem;
+}
+
+@media (max-width: 640px) {
+  .dest-modal-hero {
+    height: 220px;
+  }
+
+  .dest-modal-stats,
+  .dest-highlights-list {
+    grid-template-columns: 1fr;
+  }
+
+  .dest-modal-body {
+    padding: 1.25rem;
+  }
+}
+

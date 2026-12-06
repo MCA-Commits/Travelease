@@ -1,0 +1,204 @@
+.about-page {
+  padding-top: 3.75rem;
+}
+
+.about-intro-card {
+  position: relative;
+  padding: 3rem;
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(circle at 90% 10%, rgba(229, 9, 20, 0.2), transparent 55%),
+    linear-gradient(155deg, rgba(22, 22, 28, 0.94), rgba(11, 11, 14, 0.98));
+  border: 1px solid rgba(229, 9, 20, 0.34);
+  box-shadow: var(--shadow-card);
+  margin-bottom: 3rem;
+  overflow: hidden;
+}
+
+.about-intro-grid {
+  display: grid;
+  grid-template-columns: 1.4fr 0.9fr;
+  gap: 2.5rem;
+  align-items: center;
+}
+
+.about-intro-title {
+  font-size: clamp(1.75rem, 3vw, 2.35rem);
+  font-weight: 700;
+  margin-bottom: 1rem;
+  line-height: 1.2;
+}
+
+.about-intro-text {
+  color: var(--text-secondary);
+  font-size: 1rem;
+  line-height: 1.8;
+}
+
+.about-intro-text + .about-intro-text {
+  margin-top: 0.95rem;
+}
+
+.about-stat-stack {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+.about-stat-card {
+  padding: 1.35rem 1.15rem;
+  border-radius: var(--radius-md);
+  background: rgba(11, 11, 11, 0.72);
+  border: 1px solid var(--border-subtle);
+  text-align: center;
+}
+
+.about-stat-card strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 1.7rem;
+  font-weight: 800;
+  color: var(--primary-red);
+  margin-bottom: 0.25rem;
+}
+
+.about-stat-card span {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.mission-vision-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.75rem;
+  margin-bottom: 4.5rem;
+}
+
+.mv-card {
+  padding: 2.35rem 2rem;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(155deg, rgba(24, 24, 29, 0.9), rgba(12, 12, 15, 0.96));
+  border: 1px solid var(--border-subtle);
+  transition: transform 0.35s var(--transition-smooth), border-color 0.35s ease;
+}
+
+.mv-card:hover {
+  transform: translateY(-5px);
+  border-color: rgba(229, 9, 20, 0.5);
+}
+
+.mv-badge {
+  display: inline-block;
+  padding: 0.35rem 0.85rem;
+  border-radius: var(--radius-pill);
+  background: rgba(229, 9, 20, 0.14);
+  border: 1px solid rgba(229, 9, 20, 0.4);
+  color: var(--primary-red);
+  font-family: var(--font-display);
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: 1rem;
+}
+
+.mv-title {
+  font-size: 1.48rem;
+  font-weight: 700;
+  margin-bottom: 0.75rem;
+}
+
+.mv-text {
+  color: var(--text-secondary);
+  font-size: 0.96rem;
+  line-height: 1.75;
+}
+
+.about-section-block {
+  margin-bottom: 4.5rem;
+}
+
+.about-why-grid,
+.services-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.5rem;
+}
+
+.about-feature-card {
+  padding: 1.9rem 1.6rem;
+  border-radius: var(--radius-lg);
+  background: rgba(18, 18, 22, 0.88);
+  border: 1px solid var(--border-subtle);
+  transition:
+    transform 0.35s var(--transition-smooth),
+    border-color 0.35s ease,
+    box-shadow 0.35s ease;
+}
+
+.about-feature-card:hover {
+  transform: translateY(-6px);
+  border-color: rgba(229, 9, 20, 0.5);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65), 0 0 22px rgba(229, 9, 20, 0.15);
+}
+
+.about-feature-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: rgba(229, 9, 20, 0.14);
+  border: 1px solid rgba(229, 9, 20, 0.45);
+  color: var(--primary-red);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 0.95rem;
+  margin-bottom: 1.15rem;
+}
+
+.about-feature-card h3 {
+  font-size: 1.18rem;
+  font-weight: 700;
+  margin-bottom: 0.6rem;
+}
+
+.about-feature-card p {
+  color: var(--text-secondary);
+  font-size: 0.93rem;
+  line-height: 1.68;
+}
+
+.about-cta-wrap {
+  text-align: center;
+  padding: 2.5rem 1.5rem;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(135deg, rgba(229, 9, 20, 0.12), rgba(14, 14, 17, 0.94));
+  border: 1px solid rgba(229, 9, 20, 0.34);
+}
+
+.about-cta-wrap h2 {
+  font-size: clamp(1.5rem, 2.8vw, 2rem);
+  margin-bottom: 0.65rem;
+}
+
+.about-cta-wrap p {
+  color: var(--text-secondary);
+  max-width: 560px;
+  margin: 0 auto 1.65rem;
+}
+
+@media (max-width: 960px) {
+  .about-intro-grid,
+  .mission-vision-grid,
+  .about-why-grid,
+  .services-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .about-intro-card {
+    padding: 2rem 1.5rem;
+  }
+}
+
