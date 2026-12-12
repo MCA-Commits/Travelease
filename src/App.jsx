@@ -18,6 +18,11 @@ import AdminDashboardPage from './pages/admin/AdminDashboardPage'
 import AdminPackagesPage from './pages/admin/AdminPackagesPage'
 import AdminCustomersPage from './pages/admin/AdminCustomersPage'
 import AdminBookingsPage from './pages/admin/AdminBookingsPage'
+import CustomerRoute from './components/customer/CustomerRoute'
+import CustomerLayout from './components/customer/CustomerLayout'
+import CustomerDashboardPage from './pages/customer/CustomerDashboardPage'
+import MyBookingsPage from './pages/customer/MyBookingsPage'
+import ProfilePage from './pages/customer/ProfilePage'
 
 function ScrollToTop() {
   const { pathname } = useLocation()
@@ -32,6 +37,16 @@ function ScrollToTop() {
 function AppRoutes() {
   const location = useLocation()
   const isAdminRoute = location.pathname.startsWith('/admin')
+  const isCustomerPortalRoute =
+    location.pathname.startsWith('/dashboard') ||
+    location.pathname.startsWith('/my-bookings') ||
+    location.pathname.startsWith('/profile')
+
+  const transitionKey = isAdminRoute
+    ? '/admin'
+    : isCustomerPortalRoute
+      ? '/customer-portal'
+      : location.pathname
 
   return (
     <div className="app-shell">
@@ -39,7 +54,7 @@ function AppRoutes() {
       {!isAdminRoute && <Navbar />}
       <ScrollToTop />
       <main className="app-main">
-        <PageTransition routeKey={isAdminRoute ? '/admin' : location.pathname}>
+        <PageTransition routeKey={transitionKey}>
           <Routes location={location}>
             <Route path="/" element={<HomePage />} />
             <Route path="/destinations" element={<DestinationsPage />} />
@@ -50,6 +65,17 @@ function AppRoutes() {
             <Route path="/book" element={<BookingPage />} />
             <Route path="/book/:id" element={<BookingPage />} />
             <Route path="/booking-confirmation" element={<BookingConfirmationPage />} />
+            <Route
+              element={
+                <CustomerRoute>
+                  <CustomerLayout />
+                </CustomerRoute>
+              }
+            >
+              <Route path="/dashboard" element={<CustomerDashboardPage />} />
+              <Route path="/my-bookings" element={<MyBookingsPage />} />
+              <Route path="/profile" element={<ProfilePage />} />
+            </Route>
             <Route
               path="/admin"
               element={

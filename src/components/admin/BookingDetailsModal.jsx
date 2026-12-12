@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { Calendar, Mail, MapPin, Phone, Users, X } from 'lucide-react';
 import { StatusBadge } from './AdminUI';
 
-const STATUS_OPTIONS = ['Pending', 'Confirmed', 'Cancelled'];
+const STATUS_OPTIONS = ['Pending', 'Confirmed', 'Completed', 'Cancelled'];
 
 export default function BookingDetailsModal({
   booking,

@@ -162,6 +162,23 @@ export function AuthProvider({ children }) {
     }
   }
 
+  const updateUserSession = (user, token) => {
+    const isRemembered = Boolean(localStorage.getItem('travelease_token'))
+    if (token) {
+      setAuthToken(token, isRemembered)
+    }
+    writeStoredSession(user, isRemembered)
+    if (isRemembered && user?.email) {
+      try {
+        localStorage.setItem(REMEMBER_EMAIL_KEY, user.email)
+        setRememberedEmail(user.email)
+      } catch {
+        // Ignore storage errors
+      }
+    }
+    setCurrentUser(user)
+  }
+
   const logout = () => {
     clearAuthToken()
     clearStoredSession()
@@ -178,6 +195,7 @@ export function AuthProvider({ children }) {
         login,
         logout,
         resetPasswordDemo,
+        updateUserSession,
       }}
     >
       {children}

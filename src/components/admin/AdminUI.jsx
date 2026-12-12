@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { AlertCircle, CheckCircle2, Clock, X, XCircle } from 'lucide-react';
+import { AlertCircle, CheckCheck, CheckCircle2, Clock, X, XCircle } from 'lucide-react';
 
 export function StatusBadge({ status }) {
   const normalized = String(status || 'Pending').toLowerCase();
@@ -7,6 +7,13 @@ export function StatusBadge({ status }) {
     return (
       <span className="admin-badge admin-badge--confirmed">
         <CheckCircle2 size={13} /> Confirmed
+      </span>
+    );
+  }
+  if (normalized === 'completed') {
+    return (
+      <span className="admin-badge admin-badge--completed">
+        <CheckCheck size={13} /> Completed
       </span>
     );
   }

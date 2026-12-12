@@ -10,7 +10,7 @@ import {
 } from '../../components/admin/AdminUI';
 import BookingDetailsModal from '../../components/admin/BookingDetailsModal';
 
-const STATUS_FILTERS = ['All', 'Pending', 'Confirmed', 'Cancelled'];
+const STATUS_FILTERS = ['All', 'Pending', 'Confirmed', 'Completed', 'Cancelled'];
 
 export default function AdminBookingsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -219,6 +219,7 @@ export default function AdminBookingsPage() {
                     >
                       <option value="Pending">Pending</option>
                       <option value="Confirmed">Confirmed</option>
+                      <option value="Completed">Completed</option>
                       <option value="Cancelled">Cancelled</option>
                     </select>
                   </td>
