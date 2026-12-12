@@ -396,6 +396,12 @@
   color: #86efac;
 }
 
+.admin-badge--completed {
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  color: #7dd3fc;
+}
+
 .admin-badge--cancelled {
   background: rgba(229, 9, 20, 0.16);
   border: 1px solid rgba(229, 9, 20, 0.5);

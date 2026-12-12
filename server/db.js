@@ -27,6 +27,7 @@ export function formatUser(row) {
     email: row.email,
     phone: row.phone,
     role: row.role,
+    avatarUrl: row.avatar_url || '',
     createdAt: row.created_at,
   };
 }
@@ -57,7 +58,7 @@ export function formatPackage(row) {
 
 export function formatBooking(row) {
   if (!row) return null;
-  return {
+  const booking = {
     id: row.id,
     bookingReference: row.booking_reference,
     userId: row.user_id,
@@ -75,6 +76,21 @@ export function formatBooking(row) {
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
+
+  if (row.package_duration !== undefined) {
+    booking.packageDuration = row.package_duration || '';
+  }
+  if (row.package_location !== undefined) {
+    booking.packageLocation = row.package_location || '';
+  }
+  if (row.package_image !== undefined) {
+    booking.packageImage = row.package_image || '';
+  }
+  if (row.package_inclusions !== undefined) {
+    booking.packageInclusions = safeJsonParse(row.package_inclusions, []);
+  }
+
+  return booking;
 }
 
 function seedDatabase(db) {
@@ -525,6 +541,42 @@ function seedDatabase(db) {
         '2026-12-11T13:25:00.000Z',
         '2026-12-11T14:00:00.000Z',
       ],
+      [
+        'bkg_1009',
+        'TE-194820',
+        'usr_cust_1',
+        'ooty-mist-escape',
+        'Aarav Sharma',
+        'aarav.sharma@example.com',
+        '+91 98401 11223',
+        'Ooty',
+        'Ooty Misty Hills Retreat',
+        '2026-10-15',
+        2,
+        'Window seats on the Nilgiri Toy Train.',
+        498,
+        'Completed',
+        '2026-09-28T10:10:00.000Z',
+        '2026-10-18T17:30:00.000Z',
+      ],
+      [
+        'bkg_1010',
+        'TE-276540',
+        'usr_cust_1',
+        'jaipur-royal-heritage',
+        'Aarav Sharma',
+        'aarav.sharma@example.com',
+        '+91 98401 11223',
+        'Jaipur',
+        'Jaipur Royal Forts & Palaces',
+        '2026-11-20',
+        1,
+        'Rescheduled due to work travel.',
+        349,
+        'Cancelled',
+        '2026-11-01T08:20:00.000Z',
+        '2026-11-05T12:40:00.000Z',
+      ],
     ];
 
     for (const booking of seedBookings) {
@@ -552,6 +604,7 @@ export function getDb() {
       phone TEXT NOT NULL,
       password_hash TEXT NOT NULL,
       role TEXT NOT NULL DEFAULT 'customer',
+      avatar_url TEXT NOT NULL DEFAULT '',
       created_at TEXT NOT NULL
     );
 
@@ -593,6 +646,11 @@ export function getDb() {
       updated_at TEXT NOT NULL
     );
   `);
+
+  const userColumns = db.prepare('PRAGMA table_info(users)').all();
+  if (!userColumns.some((col) => col.name === 'avatar_url')) {
+    db.exec("ALTER TABLE users ADD COLUMN avatar_url TEXT NOT NULL DEFAULT '';");
+  }
 
   seedDatabase(db);
   dbInstance = db;

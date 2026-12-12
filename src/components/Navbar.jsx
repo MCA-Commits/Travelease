@@ -51,7 +51,7 @@ export default function Navbar() {
   }
 
   return (
-    <header className="site-header">
+    <header className="site-header no-print">
       <div className="container navbar-inner">
         <Link to="/" className="navbar-logo" onClick={closeMenu} aria-label="Travelease Home">
           <TraveleaseLogo />
@@ -108,6 +108,28 @@ export default function Navbar() {
                 About Us
               </NavLink>
             </li>
+            {currentUser && (
+              <>
+                <li>
+                  <NavLink
+                    to="/dashboard"
+                    className={({ isActive }) => `nav-link ${isActive ? 'is-active' : ''}`}
+                    onClick={closeMenu}
+                  >
+                    Dashboard
+                  </NavLink>
+                </li>
+                <li>
+                  <NavLink
+                    to="/my-bookings"
+                    className={({ isActive }) => `nav-link ${isActive ? 'is-active' : ''}`}
+                    onClick={closeMenu}
+                  >
+                    My Bookings
+                  </NavLink>
+                </li>
+              </>
+            )}
             {currentUser?.role === 'admin' && (
               <li>
                 <NavLink
@@ -124,10 +146,23 @@ export default function Navbar() {
           <div className="nav-auth">
             {currentUser ? (
               <>
-                <span className="nav-user-pill" title={currentUser.email}>
-                  <span className="nav-user-dot" />
+                <Link
+                  to="/profile"
+                  className="nav-user-pill"
+                  title={`Profile · ${currentUser.email}`}
+                  onClick={closeMenu}
+                >
+                  {currentUser.avatarUrl ? (
+                    <img
+                      src={currentUser.avatarUrl}
+                      alt=""
+                      className="nav-user-avatar"
+                    />
+                  ) : (
+                    <span className="nav-user-dot" />
+                  )}
                   {currentUser.fullName.split(' ')[0]}
-                </span>
+                </Link>
                 <button type="button" className="btn-outline nav-btn" onClick={handleLogout}>
                   Logout
                 </button>

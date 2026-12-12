@@ -2,7 +2,37 @@ import crypto from 'node:crypto';
 import { getDb, formatUser, formatPackage, formatBooking } from './db.js';
 import { hashPassword, verifyPassword, createToken, verifyToken } from './auth.js';
 
-const VALID_BOOKING_STATUSES = ['Pending', 'Confirmed', 'Cancelled'];
+const VALID_BOOKING_STATUSES = ['Pending', 'Confirmed', 'Completed', 'Cancelled'];
+
+function isValidAvatarUrl(value) {
+  if (!value) return true;
+  if (typeof value !== 'string') return false;
+  const trimmed = value.trim();
+  if (!trimmed) return true;
+  if (/^https?:\/\/\S+$/i.test(trimmed)) {
+    return trimmed.length <= 512;
+  }
+  if (/^data:image\/(png|jpeg|jpg|webp|gif);base64,[a-z0-9+/=]+$/i.test(trimmed)) {
+    return trimmed.length <= 450000;
+  }
+  return false;
+}
+
+function getCustomerBookingsRows(db, user) {
+  return db
+    .prepare(
+      `SELECT b.*,
+              p.duration AS package_duration,
+              p.location AS package_location,
+              p.image AS package_image,
+              p.inclusions AS package_inclusions
+       FROM bookings b
+       LEFT JOIN packages p ON b.package_id = p.id
+       WHERE b.user_id = ? OR (b.user_id IS NULL AND LOWER(b.customer_email) = LOWER(?))
+       ORDER BY b.created_at DESC`
+    )
+    .all(user.id, user.email);
+}
 
 function sendJson(res, statusCode, data) {
   res.statusCode = statusCode;
@@ -367,6 +397,173 @@ export async function handleApiRequest(req, res) {
       return sendJson(res, 201, formatBooking(created));
     }
 
+    // ---------------- CUSTOMER DASHBOARD, BOOKINGS & PROFILE ----------------
+    if (pathname.startsWith('/api/customer')) {
+      const authUser = getAuthUser(req);
+      if (!authUser) {
+        return sendJson(res, 401, { message: 'Authentication required. Please log in to continue.' });
+      }
+
+      if (method === 'GET' && pathname === '/api/customer/dashboard') {
+        const allBookings = getCustomerBookingsRows(db, authUser).map(formatBooking);
+        const todayIso = new Date().toISOString().slice(0, 10);
+
+        const totalBookings = allBookings.length;
+        const upcomingBookings = allBookings.filter(
+          (b) => (b.status === 'Confirmed' || b.status === 'Pending') && b.travelDate >= todayIso
+        ).length;
+        const completedBookings = allBookings.filter((b) => b.status === 'Completed').length;
+        const cancelledBookings = allBookings.filter((b) => b.status === 'Cancelled').length;
+        const pendingBookings = allBookings.filter((b) => b.status === 'Pending').length;
+        const confirmedBookings = allBookings.filter((b) => b.status === 'Confirmed').length;
+        const totalSpent = allBookings
+          .filter((b) => b.status !== 'Cancelled')
+          .reduce((sum, b) => sum + b.totalPrice, 0);
+
+        return sendJson(res, 200, {
+          stats: {
+            totalBookings,
+            upcomingBookings,
+            completedBookings,
+            cancelledBookings,
+            pendingBookings,
+            confirmedBookings,
+            totalSpent,
+          },
+          recentBookings: allBookings.slice(0, 5),
+        });
+      }
+
+      if (method === 'GET' && pathname === '/api/customer/bookings') {
+        const status = (url.searchParams.get('status') || 'All').trim();
+        const search = (url.searchParams.get('search') || '').trim().toLowerCase();
+        const fromDate = (url.searchParams.get('fromDate') || '').trim();
+        const toDate = (url.searchParams.get('toDate') || '').trim();
+        const sort = (url.searchParams.get('sort') || 'newest').trim();
+
+        let bookings = getCustomerBookingsRows(db, authUser).map(formatBooking);
+
+        bookings = bookings.filter((b) => {
+          if (status !== 'All' && b.status !== status) return false;
+          if (fromDate && b.travelDate < fromDate) return false;
+          if (toDate && b.travelDate > toDate) return false;
+          if (search) {
+            const haystack = `${b.bookingReference} ${b.packageName} ${b.destination} ${b.id}`.toLowerCase();
+            if (!haystack.includes(search)) return false;
+          }
+          return true;
+        });
+
+        bookings.sort((a, b) => {
+          switch (sort) {
+            case 'oldest':
+              return new Date(a.createdAt) - new Date(b.createdAt);
+            case 'travel_asc':
+              return a.travelDate.localeCompare(b.travelDate);
+            case 'travel_desc':
+              return b.travelDate.localeCompare(a.travelDate);
+            case 'amount_desc':
+              return b.totalPrice - a.totalPrice;
+            case 'amount_asc':
+              return a.totalPrice - b.totalPrice;
+            case 'newest':
+            default:
+              return new Date(b.createdAt) - new Date(a.createdAt);
+          }
+        });
+
+        return sendJson(res, 200, { bookings });
+      }
+
+      const customerBookingMatch = pathname.match(/^\/api\/customer\/bookings\/([^/]+)$/);
+      if (method === 'GET' && customerBookingMatch) {
+        const bookingId = customerBookingMatch[1];
+        const row = db
+          .prepare(
+            `SELECT b.*,
+                    p.duration AS package_duration,
+                    p.location AS package_location,
+                    p.image AS package_image,
+                    p.inclusions AS package_inclusions
+             FROM bookings b
+             LEFT JOIN packages p ON b.package_id = p.id
+             WHERE b.id = ? OR b.booking_reference = ?`
+          )
+          .get(bookingId, bookingId);
+
+        if (!row) {
+          return sendJson(res, 404, { message: 'Booking not found.' });
+        }
+
+        const isOwner =
+          row.user_id === authUser.id ||
+          (!row.user_id && row.customer_email.toLowerCase() === authUser.email.toLowerCase());
+
+        if (!isOwner) {
+          return sendJson(res, 403, { message: 'Forbidden. You can only access your own bookings.' });
+        }
+
+        return sendJson(res, 200, { booking: formatBooking(row) });
+      }
+
+      if (method === 'GET' && pathname === '/api/customer/profile') {
+        return sendJson(res, 200, { user: authUser });
+      }
+
+      if (method === 'PUT' && pathname === '/api/customer/profile') {
+        const body = await readJsonBody(req);
+        const fullName = String(body.fullName || '').trim();
+        const email = String(body.email || '').trim().toLowerCase();
+        const phone = String(body.phone || '').trim();
+        const avatarUrl = typeof body.avatarUrl === 'string' ? body.avatarUrl.trim() : authUser.avatarUrl || '';
+
+        const errors = {};
+        if (fullName.length < 2) {
+          errors.fullName = 'Full name must be at least 2 characters.';
+        }
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          errors.email = 'Please enter a valid email address.';
+        }
+        const phoneDigits = phone.replace(/\D/g, '');
+        if (phoneDigits.length < 10 || phoneDigits.length > 15) {
+          errors.phone = 'Please enter a valid phone number (10-15 digits).';
+        }
+        if (!isValidAvatarUrl(avatarUrl)) {
+          errors.avatarUrl = 'Profile picture must be a valid http(s) URL or image under 320 KB.';
+        }
+
+        if (Object.keys(errors).length > 0) {
+          return sendJson(res, 400, {
+            message: 'Please correct the highlighted profile fields.',
+            errors,
+          });
+        }
+
+        const emailOwner = db
+          .prepare('SELECT id FROM users WHERE LOWER(email) = LOWER(?) AND id != ?')
+          .get(email, authUser.id);
+        if (emailOwner) {
+          return sendJson(res, 409, {
+            message: 'Another account is already using this email address.',
+            errors: { email: 'This email address is already registered.' },
+          });
+        }
+
+        db.prepare(
+          'UPDATE users SET full_name = ?, email = ?, phone = ?, avatar_url = ? WHERE id = ?'
+        ).run(fullName, email, phone, avatarUrl, authUser.id);
+
+        const updatedUser = formatUser(db.prepare('SELECT * FROM users WHERE id = ?').get(authUser.id));
+        const token = createToken(updatedUser);
+
+        return sendJson(res, 200, {
+          user: updatedUser,
+          token,
+          message: 'Your profile details have been updated.',
+        });
+      }
+    }
+
     // ---------------- ADMIN AUTHORIZATION GUARD ----------------
     if (pathname.startsWith('/api/admin')) {
       const authUser = getAuthUser(req);
@@ -635,7 +832,7 @@ export async function handleApiRequest(req, res) {
 
         if (!VALID_BOOKING_STATUSES.includes(nextStatus)) {
           return sendJson(res, 400, {
-            message: 'Invalid status. Must be Pending, Confirmed, or Cancelled.',
+            message: 'Invalid status. Must be Pending, Confirmed, Completed, or Cancelled.',
           });
         }
 
