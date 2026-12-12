@@ -12,6 +12,12 @@ import LoginPage from './pages/LoginPage'
 import SignupPage from './pages/SignupPage'
 import BookingPage from './pages/BookingPage'
 import BookingConfirmationPage from './pages/BookingConfirmationPage'
+import AdminRoute from './components/admin/AdminRoute'
+import AdminLayout from './components/admin/AdminLayout'
+import AdminDashboardPage from './pages/admin/AdminDashboardPage'
+import AdminPackagesPage from './pages/admin/AdminPackagesPage'
+import AdminCustomersPage from './pages/admin/AdminCustomersPage'
+import AdminBookingsPage from './pages/admin/AdminBookingsPage'
 
 function ScrollToTop() {
   const { pathname } = useLocation()
@@ -25,14 +31,15 @@ function ScrollToTop() {
 
 function AppRoutes() {
   const location = useLocation()
+  const isAdminRoute = location.pathname.startsWith('/admin')
 
   return (
     <div className="app-shell">
       <SpiderWebBackdrop />
-      <Navbar />
+      {!isAdminRoute && <Navbar />}
       <ScrollToTop />
       <main className="app-main">
-        <PageTransition routeKey={location.pathname}>
+        <PageTransition routeKey={isAdminRoute ? '/admin' : location.pathname}>
           <Routes location={location}>
             <Route path="/" element={<HomePage />} />
             <Route path="/destinations" element={<DestinationsPage />} />
@@ -43,11 +50,24 @@ function AppRoutes() {
             <Route path="/book" element={<BookingPage />} />
             <Route path="/book/:id" element={<BookingPage />} />
             <Route path="/booking-confirmation" element={<BookingConfirmationPage />} />
+            <Route
+              path="/admin"
+              element={
+                <AdminRoute>
+                  <AdminLayout />
+                </AdminRoute>
+              }
+            >
+              <Route index element={<AdminDashboardPage />} />
+              <Route path="packages" element={<AdminPackagesPage />} />
+              <Route path="customers" element={<AdminCustomersPage />} />
+              <Route path="bookings" element={<AdminBookingsPage />} />
+            </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </PageTransition>
       </main>
-      <Footer />
+      {!isAdminRoute && <Footer />}
     </div>
   )
 }

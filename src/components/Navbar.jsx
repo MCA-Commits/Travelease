@@ -108,6 +108,17 @@ export default function Navbar() {
                 About Us
               </NavLink>
             </li>
+            {currentUser?.role === 'admin' && (
+              <li>
+                <NavLink
+                  to="/admin"
+                  className={({ isActive }) => `nav-link ${isActive ? 'is-active' : ''}`}
+                  onClick={closeMenu}
+                >
+                  Admin
+                </NavLink>
+              </li>
+            )}
           </ul>
 
           <div className="nav-auth">
