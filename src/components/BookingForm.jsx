@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useAuth } from '../context/useAuth';
 
 export default function BookingForm({
   selectedPackage,
@@ -6,11 +7,13 @@ export default function BookingForm({
   onTravellersChange,
   onSubmit,
   submitting,
+  serverError,
 }) {
+  const { currentUser } = useAuth();
   const [form, setForm] = useState({
-    customerName: '',
-    customerEmail: '',
-    customerPhone: '',
+    customerName: currentUser?.fullName || '',
+    customerEmail: currentUser?.email || '',
+    customerPhone: currentUser?.phone || '',
     travelDate: '',
     specialRequests: '',
   });
@@ -49,6 +52,23 @@ export default function BookingForm({
       <h2 className="booking-section-title" style={{ fontSize: '1.45rem', marginBottom: 18 }}>
         Traveller <span>Details</span>
       </h2>
+
+      {serverError && (
+        <div
+          role="alert"
+          style={{
+            padding: '10px 14px',
+            borderRadius: 'var(--radius-sm)',
+            background: 'rgba(229, 9, 20, 0.14)',
+            border: '1px solid rgba(229, 9, 20, 0.55)',
+            color: '#ffb8bd',
+            fontSize: '0.88rem',
+            marginBottom: 16,
+          }}
+        >
+          {serverError}
+        </div>
+      )}
 
       <div className="booking-form-grid">
         <div className="booking-form-group">

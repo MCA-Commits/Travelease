@@ -1,19 +1,14 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { AuthContext } from './authContextInstance'
+import {
+  apiRequest,
+  clearAuthToken,
+  getAuthToken,
+  setAuthToken,
+} from '../services/apiClient'
 
-const USERS_STORAGE_KEY = 'travelease_demo_users'
 const SESSION_STORAGE_KEY = 'travelease_demo_session'
 const REMEMBER_EMAIL_KEY = 'travelease_remembered_email'
-
-function readStoredUsers() {
-  try {
-    const raw = localStorage.getItem(USERS_STORAGE_KEY)
-    const parsed = raw ? JSON.parse(raw) : []
-    return Array.isArray(parsed) ? parsed : []
-  } catch {
-    return []
-  }
-}
 
 function readStoredSession() {
   try {
@@ -26,6 +21,29 @@ function readStoredSession() {
   }
 }
 
+function writeStoredSession(user, rememberMe) {
+  try {
+    if (rememberMe) {
+      localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(user))
+      sessionStorage.removeItem(SESSION_STORAGE_KEY)
+    } else {
+      sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(user))
+      localStorage.removeItem(SESSION_STORAGE_KEY)
+    }
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+function clearStoredSession() {
+  try {
+    sessionStorage.removeItem(SESSION_STORAGE_KEY)
+    localStorage.removeItem(SESSION_STORAGE_KEY)
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 function readRememberedEmail() {
   try {
     return localStorage.getItem(REMEMBER_EMAIL_KEY) || ''
@@ -34,121 +52,119 @@ function readRememberedEmail() {
   }
 }
 
-/**
- * Frontend-only demonstration authentication provider backed by browser storage.
- * Not intended as secure backend authentication.
- */
 export function AuthProvider({ children }) {
   const [currentUser, setCurrentUser] = useState(() => readStoredSession())
+  const [authLoading, setAuthLoading] = useState(() => Boolean(getAuthToken()))
   const [rememberedEmail, setRememberedEmail] = useState(() => readRememberedEmail())
 
-  const register = ({ fullName, email, phone, password }) => {
-    const normalizedEmail = email.trim().toLowerCase()
-    const users = readStoredUsers()
+  useEffect(() => {
+    const token = getAuthToken()
+    if (!token) {
+      return
+    }
 
-    if (users.some((u) => u.email === normalizedEmail)) {
+    let cancelled = false
+    apiRequest('/auth/me')
+      .then((res) => {
+        if (cancelled) return
+        setCurrentUser(res.user)
+        const isRemembered = Boolean(localStorage.getItem('travelease_token'))
+        writeStoredSession(res.user, isRemembered)
+      })
+      .catch(() => {
+        if (cancelled) return
+        clearAuthToken()
+        clearStoredSession()
+        setCurrentUser(null)
+      })
+      .finally(() => {
+        if (!cancelled) setAuthLoading(false)
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  const register = async ({ fullName, email, phone, password }) => {
+    try {
+      const data = await apiRequest('/auth/register', {
+        method: 'POST',
+        body: { fullName, email, phone, password },
+      })
+
+      setAuthToken(data.token, false)
+      writeStoredSession(data.user, false)
+      setCurrentUser(data.user)
+
+      return {
+        ok: true,
+        user: data.user,
+        message: data.message || `Welcome aboard, ${data.user.fullName}!`,
+      }
+    } catch (error) {
       return {
         ok: false,
-        message: 'An account with this email is already registered in this browser.',
+        message: error.message || 'Unable to register right now.',
       }
-    }
-
-    const newUser = {
-      id: `user_${Date.now()}`,
-      fullName: fullName.trim(),
-      email: normalizedEmail,
-      phone: phone.trim(),
-      password,
-      createdAt: new Date().toISOString(),
-    }
-
-    const updatedUsers = [...users, newUser]
-    localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(updatedUsers))
-
-    const publicSession = {
-      id: newUser.id,
-      fullName: newUser.fullName,
-      email: newUser.email,
-      phone: newUser.phone,
-    }
-    sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(publicSession))
-    setCurrentUser(publicSession)
-
-    return {
-      ok: true,
-      user: publicSession,
-      message: `Welcome aboard, ${newUser.fullName}! Your demo account has been created.`,
     }
   }
 
-  const login = ({ email, password, rememberMe }) => {
+  const login = async ({ email, password, rememberMe }) => {
     const normalizedEmail = email.trim().toLowerCase()
-    const users = readStoredUsers()
-    const matched = users.find(
-      (u) => u.email === normalizedEmail && u.password === password
-    )
+    try {
+      const data = await apiRequest('/auth/login', {
+        method: 'POST',
+        body: { email: normalizedEmail, password },
+      })
 
-    if (!matched) {
+      setAuthToken(data.token, Boolean(rememberMe))
+      writeStoredSession(data.user, Boolean(rememberMe))
+
+      if (rememberMe) {
+        localStorage.setItem(REMEMBER_EMAIL_KEY, normalizedEmail)
+        setRememberedEmail(normalizedEmail)
+      } else {
+        localStorage.removeItem(REMEMBER_EMAIL_KEY)
+        setRememberedEmail('')
+      }
+
+      setCurrentUser(data.user)
+
+      return {
+        ok: true,
+        user: data.user,
+        message: data.message || `Welcome back, ${data.user.fullName}!`,
+      }
+    } catch (error) {
       return {
         ok: false,
-        message: 'Invalid email or password. Please verify your details or sign up first.',
+        message: error.message || 'Invalid email or password.',
       }
-    }
-
-    const publicSession = {
-      id: matched.id,
-      fullName: matched.fullName,
-      email: matched.email,
-      phone: matched.phone,
-    }
-
-    if (rememberMe) {
-      localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(publicSession))
-      localStorage.setItem(REMEMBER_EMAIL_KEY, normalizedEmail)
-      sessionStorage.removeItem(SESSION_STORAGE_KEY)
-      setRememberedEmail(normalizedEmail)
-    } else {
-      sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(publicSession))
-      localStorage.removeItem(SESSION_STORAGE_KEY)
-      localStorage.removeItem(REMEMBER_EMAIL_KEY)
-      setRememberedEmail('')
-    }
-
-    setCurrentUser(publicSession)
-
-    return {
-      ok: true,
-      user: publicSession,
-      message: `Welcome back, ${matched.fullName}!`,
     }
   }
 
-  const resetPasswordDemo = (email, newPassword) => {
-    const normalizedEmail = email.trim().toLowerCase()
-    const users = readStoredUsers()
-    const index = users.findIndex((u) => u.email === normalizedEmail)
-
-    if (index === -1) {
+  const resetPasswordDemo = async (email, newPassword) => {
+    try {
+      const data = await apiRequest('/auth/reset-password', {
+        method: 'POST',
+        body: { email, newPassword },
+      })
+      return {
+        ok: true,
+        message: data.message,
+      }
+    } catch (error) {
       return {
         ok: false,
-        message: 'No registered demo account found for that email address.',
+        message: error.message || 'Unable to update password.',
       }
-    }
-
-    const updated = users.map((u, idx) =>
-      idx === index ? { ...u, password: newPassword } : u
-    )
-    localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(updated))
-
-    return {
-      ok: true,
-      message: 'Demo password updated locally. You can now log in with your new password.',
     }
   }
 
   const logout = () => {
-    sessionStorage.removeItem(SESSION_STORAGE_KEY)
-    localStorage.removeItem(SESSION_STORAGE_KEY)
+    clearAuthToken()
+    clearStoredSession()
     setCurrentUser(null)
   }
 
@@ -156,6 +172,7 @@ export function AuthProvider({ children }) {
     <AuthContext.Provider
       value={{
         currentUser,
+        authLoading,
         rememberedEmail,
         register,
         login,

@@ -63,7 +63,18 @@ export default function BookingConfirmationPage() {
             </div>
             <div className="booking-summary-row">
               <span style={{ color: 'var(--text-secondary)' }}>Booking Status</span>
-              <strong style={{ color: '#4ade80' }}>{booking.status}</strong>
+              <strong
+                style={{
+                  color:
+                    booking.status === 'Confirmed'
+                      ? '#4ade80'
+                      : booking.status === 'Cancelled'
+                        ? '#f87171'
+                        : '#fbbf24',
+                }}
+              >
+                {booking.status}
+              </strong>
             </div>
             <div className="booking-summary-total">
               <strong>Total Amount</strong>
