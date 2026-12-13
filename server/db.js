@@ -73,10 +73,17 @@ export function formatBooking(row) {
     specialRequests: row.special_requests || '',
     totalPrice: Number(row.total_price),
     status: row.status,
+    paymentStatus: row.payment_status || 'Unpaid',
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
 
+  if (row.invoice_id !== undefined) {
+    booking.invoiceId = row.invoice_id || null;
+  }
+  if (row.invoice_number !== undefined) {
+    booking.invoiceNumber = row.invoice_number || null;
+  }
   if (row.package_duration !== undefined) {
     booking.packageDuration = row.package_duration || '';
   }
@@ -583,6 +590,183 @@ function seedDatabase(db) {
       insertBooking.run(...booking);
     }
   }
+
+  seedPaymentData(db);
+}
+
+function seedPaymentData(db) {
+  const paymentCount = db.prepare('SELECT COUNT(*) AS count FROM payments').get().count;
+  if (paymentCount > 0) return;
+
+  const seedSpecs = [
+    {
+      bookingId: 'bkg_1001',
+      paymentId: 'pay_seed1001',
+      transactionId: 'TXN-TE-482910',
+      gatewayOrderId: 'ORD-SEED1001',
+      gatewayPaymentId: 'GW-SEED1001',
+      invoiceId: 'inv_seed1001',
+      invoiceNumber: 'INV-2026-482910',
+      paymentMethod: 'Card (Sandbox)',
+      paymentChannelLabel: 'Sandbox Test Card',
+      status: 'Success',
+      failureReason: '',
+      paidAt: '2026-12-01T10:45:00.000Z',
+    },
+    {
+      bookingId: 'bkg_1002',
+      paymentId: 'pay_seed1002',
+      transactionId: 'TXN-TE-519302',
+      gatewayOrderId: 'ORD-SEED1002',
+      gatewayPaymentId: 'GW-SEED1002',
+      paymentMethod: 'UPI (Sandbox)',
+      paymentChannelLabel: 'Sandbox UPI Transfer',
+      status: 'Pending',
+      failureReason: '',
+      paidAt: '2026-12-05T14:20:00.000Z',
+    },
+    {
+      bookingId: 'bkg_1003',
+      paymentId: 'pay_seed1003',
+      transactionId: 'TXN-TE-637418',
+      gatewayOrderId: 'ORD-SEED1003',
+      gatewayPaymentId: 'GW-SEED1003',
+      invoiceId: 'inv_seed1003',
+      invoiceNumber: 'INV-2026-637418',
+      paymentMethod: 'Net Banking (Sandbox)',
+      paymentChannelLabel: 'Sandbox Net Banking',
+      status: 'Success',
+      failureReason: '',
+      paidAt: '2026-12-07T09:05:00.000Z',
+    },
+    {
+      bookingId: 'bkg_1004',
+      paymentId: 'pay_seed1004',
+      transactionId: 'TXN-TE-704921',
+      gatewayOrderId: 'ORD-SEED1004',
+      gatewayPaymentId: 'GW-SEED1004',
+      paymentMethod: 'Card (Sandbox)',
+      paymentChannelLabel: 'Sandbox Test Card',
+      status: 'Failed',
+      failureReason: 'Sandbox authorization declined due to simulated bank timeout.',
+      paidAt: '2026-12-08T11:25:00.000Z',
+    },
+    {
+      bookingId: 'bkg_1007',
+      paymentId: 'pay_seed1007',
+      transactionId: 'TXN-TE-338192',
+      gatewayOrderId: 'ORD-SEED1007',
+      gatewayPaymentId: 'GW-SEED1007',
+      invoiceId: 'inv_seed1007',
+      invoiceNumber: 'INV-2026-338192',
+      paymentMethod: 'Wallet (Sandbox)',
+      paymentChannelLabel: 'Sandbox Travel Wallet',
+      status: 'Success',
+      failureReason: '',
+      paidAt: '2026-12-10T10:10:00.000Z',
+    },
+    {
+      bookingId: 'bkg_1008',
+      paymentId: 'pay_seed1008',
+      transactionId: 'TXN-TE-249011',
+      gatewayOrderId: 'ORD-SEED1008',
+      gatewayPaymentId: 'GW-SEED1008',
+      invoiceId: 'inv_seed1008',
+      invoiceNumber: 'INV-2026-249011',
+      paymentMethod: 'UPI (Sandbox)',
+      paymentChannelLabel: 'Sandbox UPI Transfer',
+      status: 'Success',
+      failureReason: '',
+      paidAt: '2026-12-11T13:55:00.000Z',
+    },
+    {
+      bookingId: 'bkg_1009',
+      paymentId: 'pay_seed1009',
+      transactionId: 'TXN-TE-194820',
+      gatewayOrderId: 'ORD-SEED1009',
+      gatewayPaymentId: 'GW-SEED1009',
+      invoiceId: 'inv_seed1009',
+      invoiceNumber: 'INV-2026-194820',
+      paymentMethod: 'Card (Sandbox)',
+      paymentChannelLabel: 'Sandbox Test Card',
+      status: 'Success',
+      failureReason: '',
+      paidAt: '2026-09-28T10:25:00.000Z',
+    },
+  ];
+
+  const getBookingStmt = db.prepare('SELECT * FROM bookings WHERE id = ?');
+  const insertPaymentStmt = db.prepare(`
+    INSERT INTO payments (
+      id, transaction_id, gateway_order_id, gateway_payment_id, booking_id, user_id,
+      customer_name, customer_email, amount, currency, payment_method, payment_channel_label,
+      status, failure_reason, gateway_mode, verification_signature, verified_at, created_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'USD', ?, ?, ?, ?, 'sandbox', 'seeded-verified', ?, ?, ?)
+  `);
+  const insertInvoiceStmt = db.prepare(`
+    INSERT INTO invoices (
+      id, invoice_number, payment_id, booking_id, booking_reference, user_id,
+      customer_name, customer_email, customer_phone, destination, package_name,
+      travel_date, travellers, amount, currency, payment_method, transaction_id,
+      payment_status, payment_date, issued_at, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'USD', ?, ?, 'Paid', ?, ?, ?)
+  `);
+  const updateBookingPayStatusStmt = db.prepare(
+    'UPDATE bookings SET payment_status = ? WHERE id = ?'
+  );
+
+  for (const spec of seedSpecs) {
+    const b = getBookingStmt.get(spec.bookingId);
+    if (!b) continue;
+
+    insertPaymentStmt.run(
+      spec.paymentId,
+      spec.transactionId,
+      spec.gatewayOrderId,
+      spec.gatewayPaymentId,
+      b.id,
+      b.user_id,
+      b.customer_name,
+      b.customer_email,
+      Number(b.total_price),
+      spec.paymentMethod,
+      spec.paymentChannelLabel,
+      spec.status,
+      spec.failureReason,
+      spec.status === 'Success' ? spec.paidAt : '',
+      spec.paidAt,
+      spec.paidAt
+    );
+
+    if (spec.status === 'Success' && spec.invoiceId) {
+      insertInvoiceStmt.run(
+        spec.invoiceId,
+        spec.invoiceNumber,
+        spec.paymentId,
+        b.id,
+        b.booking_reference,
+        b.user_id,
+        b.customer_name,
+        b.customer_email,
+        b.customer_phone,
+        b.destination,
+        b.package_name,
+        b.travel_date,
+        b.travellers,
+        Number(b.total_price),
+        spec.paymentMethod,
+        spec.transactionId,
+        spec.paidAt,
+        spec.paidAt,
+        spec.paidAt
+      );
+      updateBookingPayStatusStmt.run('Paid', b.id);
+    } else if (spec.status === 'Pending') {
+      updateBookingPayStatusStmt.run('Pending', b.id);
+    } else if (spec.status === 'Failed') {
+      updateBookingPayStatusStmt.run('Failed', b.id);
+    }
+  }
 }
 
 export function getDb() {
@@ -642,14 +826,66 @@ export function getDb() {
       special_requests TEXT NOT NULL DEFAULT '',
       total_price REAL NOT NULL,
       status TEXT NOT NULL DEFAULT 'Pending',
+      payment_status TEXT NOT NULL DEFAULT 'Unpaid',
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS payments (
+      id TEXT PRIMARY KEY,
+      transaction_id TEXT NOT NULL UNIQUE,
+      gateway_order_id TEXT NOT NULL UNIQUE,
+      gateway_payment_id TEXT NOT NULL DEFAULT '',
+      booking_id TEXT NOT NULL REFERENCES bookings(id) ON DELETE CASCADE,
+      user_id TEXT NULL REFERENCES users(id) ON DELETE SET NULL,
+      customer_name TEXT NOT NULL,
+      customer_email TEXT NOT NULL,
+      amount REAL NOT NULL,
+      currency TEXT NOT NULL DEFAULT 'USD',
+      payment_method TEXT NOT NULL,
+      payment_channel_label TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'Pending',
+      failure_reason TEXT NOT NULL DEFAULT '',
+      gateway_mode TEXT NOT NULL DEFAULT 'sandbox',
+      verification_signature TEXT NOT NULL,
+      verified_at TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS invoices (
+      id TEXT PRIMARY KEY,
+      invoice_number TEXT NOT NULL UNIQUE,
+      payment_id TEXT NOT NULL UNIQUE REFERENCES payments(id) ON DELETE CASCADE,
+      booking_id TEXT NOT NULL UNIQUE REFERENCES bookings(id) ON DELETE CASCADE,
+      booking_reference TEXT NOT NULL,
+      user_id TEXT NULL REFERENCES users(id) ON DELETE SET NULL,
+      customer_name TEXT NOT NULL,
+      customer_email TEXT NOT NULL,
+      customer_phone TEXT NOT NULL,
+      destination TEXT NOT NULL,
+      package_name TEXT NOT NULL,
+      travel_date TEXT NOT NULL,
+      travellers INTEGER NOT NULL,
+      amount REAL NOT NULL,
+      currency TEXT NOT NULL DEFAULT 'USD',
+      payment_method TEXT NOT NULL,
+      transaction_id TEXT NOT NULL,
+      payment_status TEXT NOT NULL DEFAULT 'Paid',
+      payment_date TEXT NOT NULL,
+      issued_at TEXT NOT NULL,
+      created_at TEXT NOT NULL
     );
   `);
 
   const userColumns = db.prepare('PRAGMA table_info(users)').all();
   if (!userColumns.some((col) => col.name === 'avatar_url')) {
     db.exec("ALTER TABLE users ADD COLUMN avatar_url TEXT NOT NULL DEFAULT '';");
+  }
+
+  const bookingColumns = db.prepare('PRAGMA table_info(bookings)').all();
+  if (!bookingColumns.some((col) => col.name === 'payment_status')) {
+    db.exec("ALTER TABLE bookings ADD COLUMN payment_status TEXT NOT NULL DEFAULT 'Unpaid';");
   }
 
   seedDatabase(db);

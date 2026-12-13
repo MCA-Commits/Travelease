@@ -3,6 +3,8 @@ import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
   CalendarCheck2,
   Compass,
+  CreditCard,
+  FileText,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -16,6 +18,8 @@ import '../../pages/customer/CustomerPages.css';
 const CUSTOMER_NAV_ITEMS = [
   { to: '/dashboard', label: 'Overview', icon: LayoutDashboard, end: true },
   { to: '/my-bookings', label: 'My Bookings', icon: CalendarCheck2 },
+  { to: '/payment', label: 'Payments', icon: CreditCard },
+  { to: '/invoices', label: 'Invoices', icon: FileText },
   { to: '/profile', label: 'Profile', icon: UserCircle2 },
 ];
 

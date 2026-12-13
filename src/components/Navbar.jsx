@@ -128,6 +128,15 @@ export default function Navbar() {
                     My Bookings
                   </NavLink>
                 </li>
+                <li>
+                  <NavLink
+                    to="/invoices"
+                    className={({ isActive }) => `nav-link ${isActive ? 'is-active' : ''}`}
+                    onClick={closeMenu}
+                  >
+                    Invoices
+                  </NavLink>
+                </li>
               </>
             )}
             {currentUser?.role === 'admin' && (

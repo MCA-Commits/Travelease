@@ -31,6 +31,36 @@ export function StatusBadge({ status }) {
   );
 }
 
+export function PaymentStatusBadge({ status }) {
+  const normalized = String(status || 'Unpaid').toLowerCase();
+  if (normalized === 'success' || normalized === 'paid') {
+    return (
+      <span className="admin-badge admin-badge--confirmed">
+        <CheckCircle2 size={13} /> {normalized === 'paid' ? 'Paid' : 'Success'}
+      </span>
+    );
+  }
+  if (normalized === 'pending') {
+    return (
+      <span className="admin-badge admin-badge--pending">
+        <Clock size={13} /> Pending
+      </span>
+    );
+  }
+  if (normalized === 'failed') {
+    return (
+      <span className="admin-badge admin-badge--cancelled">
+        <XCircle size={13} /> Failed
+      </span>
+    );
+  }
+  return (
+    <span className="admin-badge admin-badge--neutral">
+      <Clock size={13} /> Unpaid
+    </span>
+  );
+}
+
 export function AdminFeedback({ feedback, onDismiss }) {
   if (!feedback) return null;
   const isError = feedback.type === 'error';
