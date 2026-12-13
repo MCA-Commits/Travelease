@@ -7,8 +7,8 @@ import { getDb } from './server/db.js'
 function traveleaseApiPlugin() {
   return {
     name: 'travelease-api-middleware',
-    configureServer(server) {
-      getDb()
+    async configureServer(server) {
+      await getDb()
       server.middlewares.use((req, res, next) => {
         if (req.url && req.url.startsWith('/api')) {
           handleApiRequest(req, res)
@@ -17,8 +17,8 @@ function traveleaseApiPlugin() {
         next()
       })
     },
-    configurePreviewServer(server) {
-      getDb()
+    async configurePreviewServer(server) {
+      await getDb()
       server.middlewares.use((req, res, next) => {
         if (req.url && req.url.startsWith('/api')) {
           handleApiRequest(req, res)

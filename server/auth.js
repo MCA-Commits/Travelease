@@ -1,6 +1,10 @@
 import crypto from 'node:crypto';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'travelease-module3-jwt-secret-key';
+const JWT_SECRET = process.env.JWT_SECRET ||
+  (process.env.TURSO_DATABASE_URL ? '' : 'travelease-module3-jwt-secret-key');
+if (process.env.TURSO_DATABASE_URL && !JWT_SECRET) {
+  throw new Error('JWT_SECRET must be configured for a hosted deployment.');
+}
 const TOKEN_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 days
 
 function base64UrlEncode(input) {

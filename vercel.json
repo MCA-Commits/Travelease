@@ -1,0 +1,24 @@
+{
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "functions": {
+    "api/[...path].js": {
+      "maxDuration": 60
+    },
+    "api/auth/[...path].js": {
+      "maxDuration": 60
+    },
+    "api/customer/[...path].js": {
+      "maxDuration": 60
+    },
+    "api/admin/[...path].js": {
+      "maxDuration": 60
+    },
+    "api/packages/[id].js": {
+      "maxDuration": 60
+    },
+    "api/bookings.js": {
+      "maxDuration": 60
+    }
+  }
+}

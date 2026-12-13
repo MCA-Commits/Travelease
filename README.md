@@ -1,197 +1,91 @@
-# ✈️ TravelEase – Travel Booking & Management System
+# TravelEase
 
-\<p align="center">   \<strong>Your Journey, Our Responsibility!\</strong>   \<br/>   Explore destinations, book amazing travel packages, and manage your entire travel experience in one place. \</p>
+TravelEase is a travel booking application with public destination pages, customer accounts, package and booking management, sandbox payments, invoices, and an admin portal.
 
----
+## Modules
 
-## 🌍 About the Project
+- **Public site:** Home, destinations, tour package discovery, and booking entry points.
+- **Authentication and profiles:** Registration, login, protected routes, role checks, and profile management.
+- **Tour packages:** Browse packages as a customer and manage packages as an admin.
+- **Bookings:** Create reservations, review booking details, and manage booking status.
+- **Customer dashboard:** Review bookings, profile information, payments, and invoices.
+- **Payment and invoice management:** Sandbox checkout, transaction history, payment confirmation, invoice history, and downloadable PDF invoices.
+- **Admin portal:** Manage packages, customers, bookings, and payment transactions.
 
-**TravelEase** is a modern travel booking web application designed to make travel planning simple, convenient, and organized.
+## Tech Stack
 
-It provides separate **Customer and Admin portals**, allowing customers to explore tour packages, create bookings, make payments, and download invoices, while administrators can efficiently manage packages, customers, bookings, and payment transactions.
+- React, Vite, React Router, and Lucide React
+- Node.js HTTP API using JavaScript ES modules
+- SQLite locally; Turso hosted SQLite in Vercel deployments
+- Token-based authentication with customer and admin roles
 
-## ✨ Key Features
-
-### 👤 Customer Portal
-
-- 🌎 Browse destinations and explore tour packages.
-- 🧳 Create and manage travel bookings.
-- 📋 View detailed booking information.
-- 💳 Make payments using a clearly labelled sandbox checkout.
-- ✅ View payment confirmation and payment status.
-- 🧾 Access previous invoices and download PDF invoices.
-- 👤 Manage personal profile details.
-
-### 🛠️ Admin Portal
-
-- 📦 Manage tour packages and destinations.
-- 👥 View and manage customer information.
-- 📅 Monitor and manage customer bookings.
-- 💰 View all payment transactions.
-- 🔍 Search payments by customer name or booking ID.
-- 🎯 Filter transactions by payment status.
-- 🧾 Inspect payment, booking, and invoice details.
-- 📊 Monitor successful, pending, and failed payments.
-
-## 🛠️ Tech Stack
-
-| Technology             | Purpose                          |
-| ---------------------- | -------------------------------- |
-| ⚛️ React               | Frontend development             |
-| ⚡ Vite                 | Frontend build tool              |
-| 🧭 React Router        | Navigation and routing           |
-| 🟢 Node.js             | Backend development              |
-| 🔗 Node.js HTTP Server | API handling                     |
-| 🗄️ SQLite             | Database management              |
-| 🔐 Bearer Token        | Authentication                   |
-| 🛡️ Role-Based Access  | Customer and Admin authorization |
-
-## 🏗️ Application Architecture
-
-TravelEase follows a structured application architecture with separate frontend, backend, database, and authentication responsibilities.
+## Project Structure
 
 ```text
-                TRAVELEASE
-                    |
-          ---------------------
-          |                   |
-     CUSTOMER PORTAL      ADMIN PORTAL
-          |                   |
-     React + Vite         React + Vite
-          |                   |
-          ------- API --------
-                    |
-              Node.js Server
-                    |
-              Controllers
-                    |
-                SQLite DB
-                    |
-          Authentication & Roles
+api/
+  [...path].js             Vercel serverless API entry point
+server/
+  app.js                    API routing and application logic
+  auth.js                   Password hashing and signed session tokens
+  db.js                     SQLite/Turso database, schema, and seed data
+  controllers/              Payment and invoice request handling
+  models/                   Payment and invoice data operations
+  routes/                   Payment and invoice API routes
+src/
+  components/               Shared public, customer, and admin UI
+  context/                  Authentication state
+  pages/                    Public, customer, and admin pages
+  services/                 Frontend API clients
+  utils/                    Invoice and ticket PDF helpers
 ```
 
-## 📂 Project Modules
+## Run Locally
 
-| Module              | Description                          |
-| ------------------- | ------------------------------------ |
-| Authentication      | Secure login and role-based access   |
-| Destination         | Explore travel destinations          |
-| Tour Packages       | Browse available travel packages     |
-| Booking             | Create and manage travel bookings    |
-| Payment             | Process sandbox payment transactions |
-| Invoice             | Generate and download PDF invoices   |
-| Customer Management | Manage customer information          |
-| Admin Dashboard     | Centralized application management   |
-
-## 🚀 Getting Started
-
-Follow these steps to run TravelEase locally.
-
-### 1. Prerequisites
-
-Make sure you have installed:
-
-- [Node.js](https://nodejs.org/) – Version 22.5 or newer
-- npm
-- Git
-
-**Note:** Node.js 22.5+ is required because the backend uses the built-in `node:sqlite` module.
-
-### 2. Clone the Repository
-
-```bash
-git clone https://github.com/MCA-Commits/Travelease.git
-```
-
-### 3. Navigate to the Project Folder
-
-```bash
-cd Travelease
-```
-
-### 4. Install Dependencies
-
-Install the frontend and backend dependencies using the package files available in their respective directories.
+Requires Node.js 22 and npm.
 
 ```bash
 npm install
+npm run server
 ```
 
-If your frontend and backend have separate `package.json` files, run `npm install` inside each directory.
+In a second terminal:
 
-### 5. Configure Environment Variables
+```bash
+npm run dev
+```
 
-Create the required `.env` file based on the project's environment configuration.
+The backend listens on port `5000` by default. Local development uses the SQLite database under `server/data/` and seeds demo accounts. The seeded local admin uses `admin@travelease.com` / `Admin@123`; change this before exposing a local deployment publicly.
 
-Add the necessary authentication and server configuration values.
+## Vercel Deployment
 
-Never upload secret keys or sensitive credentials to GitHub.
+The Vercel project is configured with `vercel.json` and the API function at `api/[...path].js`. The hosted database uses Turso so bookings and payments persist across serverless function instances.
 
-### 6. Run the Application
+Required Vercel environment variables:
 
-Start the backend and frontend using the scripts defined in their respective `package.json` files.
+- `TURSO_DATABASE_URL`
+- `TURSO_AUTH_TOKEN`
+- `TRAVELEASE_ADMIN_PASSWORD`
+- `JWT_SECRET`
+- `PAYMENT_GATEWAY_SECRET`
 
-Open the local Vite development URL displayed in your terminal to access TravelEase.
+The Vercel Marketplace integration supplies the Turso credentials. The other secrets must be set as sensitive environment variables; do not commit them to Git. The hosted admin email defaults to `admin@travelease.com`, and its password is initialized from `TRAVELEASE_ADMIN_PASSWORD` when the database is first seeded.
 
-## 🔐 Security Features
+Deploy from the linked project directory with:
 
-- Bearer-token-based authentication.
-- Customer and Admin role-based authorization.
-- Customers can access only their own bookings, payments, and invoices.
-- Server-side payment amount validation.
-- Payment verification before confirming transactions.
-- No storage of card numbers or CVV details.
-- Duplicate payment prevention.
+```bash
+npx vercel deploy --prod
+```
 
-## 💳 Payment & Invoice Management
+## Payment Sandbox
 
-TravelEase includes a dedicated payment and invoice management module.
+Checkout is simulated and clearly labelled as a sandbox. Customers can simulate successful, pending, and failed results. Successful payments update the booking and generate an invoice. The application does not collect or store card numbers or CVV values and is not connected to a live payment provider.
 
-**Payment Features**
+## Useful Commands
 
-- Sandbox payment checkout.
-- Transaction status tracking.
-- Payment confirmation.
-- Secure payment verification.
-
-**Invoice Features**
-
-- Automatic invoice generation after successful payment.
-- Unique invoice numbers.
-- Booking and customer details.
-- PDF invoice downloads.
-- Previous invoice history.
-
-*Note: Sandbox payments are for testing purposes and do not represent actual financial transactions.*
-
-## 🎯 Project Objectives
-
-- Simplify the travel booking process.
-- Provide a user-friendly travel management experience.
-- Improve booking and payment transparency.
-- Automate invoice generation.
-- Provide efficient administrative management.
-- Maintain secure access to customer and transaction information.
-
-## 🔮 Future Enhancements
-
-- Integration with a live payment gateway.
-- Email notifications for booking and payment confirmation.
-- Advanced travel recommendations.
-- Booking analytics and reporting.
-- Mobile-friendly enhancements.
-
-## 👩‍💻 Contributors
-
-**Developed as an MCA project.**
-
-TravelEase – Making Travel Booking Easier! ✈️
-
----
-
-\<p align="center">
-&#x20; ⭐ If you find this project interesting, consider giving it a star!
-&#x20; \<br/>
-&#x20; \<strong>TravelEase – Explore More. Travel Better.\</strong>
-\</p>
-
+```bash
+npm run dev      # Start the Vite frontend
+npm run server   # Start the local Node.js API
+npm run build    # Build the frontend
+npm run lint     # Run ESLint
+npm run preview  # Preview the built frontend
+```

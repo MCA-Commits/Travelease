@@ -20,10 +20,10 @@ function isValidAvatarUrl(value) {
   return false;
 }
 
-function getCustomerBookingsRows(db, user) {
-  return db
-    .prepare(
-      `SELECT b.*,
+async function getCustomerBookingsRows(db, user) {
+  return await db.
+  prepare(
+    `SELECT b.*,
               p.duration AS package_duration,
               p.location AS package_location,
               p.image AS package_image,
@@ -35,8 +35,8 @@ function getCustomerBookingsRows(db, user) {
        LEFT JOIN invoices inv ON inv.booking_id = b.id
        WHERE b.user_id = ? OR (b.user_id IS NULL AND LOWER(b.customer_email) = LOWER(?))
        ORDER BY b.created_at DESC`
-    )
-    .all(user.id, user.email);
+  ).
+  all(user.id, user.email);
 }
 
 function sendJson(res, statusCode, data) {
@@ -80,25 +80,25 @@ function readJsonBody(req) {
   });
 }
 
-function getAuthUser(req) {
+async function getAuthUser(req) {
   const authHeader = req.headers.authorization || req.headers.Authorization || '';
   if (!authHeader.startsWith('Bearer ')) return null;
   const token = authHeader.slice(7).trim();
   const payload = verifyToken(token);
   if (!payload) return null;
 
-  const db = getDb();
-  const row = db.prepare('SELECT * FROM users WHERE id = ?').get(payload.sub);
+  const db = await getDb();
+  const row = await db.prepare('SELECT * FROM users WHERE id = ?').get(payload.sub);
   return formatUser(row);
 }
 
 function slugify(value) {
-  return String(value || '')
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 48);
+  return String(value || '').
+  toLowerCase().
+  trim().
+  replace(/[^a-z0-9]+/g, '-').
+  replace(/^-+|-+$/g, '').
+  slice(0, 48);
 }
 
 function normalizeStringArray(input) {
@@ -106,10 +106,10 @@ function normalizeStringArray(input) {
     return input.map((item) => String(item).trim()).filter(Boolean);
   }
   if (typeof input === 'string') {
-    return input
-      .split(/[\n,]+/)
-      .map((item) => item.trim())
-      .filter(Boolean);
+    return input.
+    split(/[\n,]+/).
+    map((item) => item.trim()).
+    filter(Boolean);
   }
   return [];
 }
@@ -141,9 +141,9 @@ function validatePackageInput(body) {
     errors.image = 'At least one package image URL is required.';
   }
 
-  const mergedImages = primaryImage
-    ? [primaryImage, ...images.filter((img) => img !== primaryImage)]
-    : images;
+  const mergedImages = primaryImage ?
+  [primaryImage, ...images.filter((img) => img !== primaryImage)] :
+  images;
 
   const availableDates = normalizeStringArray(body.availableDates);
   const inclusions = normalizeStringArray(body.inclusions);
@@ -166,8 +166,8 @@ function validatePackageInput(body) {
       inclusions,
       exclusions,
       highlights: highlights.length > 0 ? highlights : inclusions.slice(0, 4),
-      availableSeats,
-    },
+      availableSeats
+    }
   };
 }
 
@@ -183,7 +183,7 @@ export async function handleApiRequest(req, res) {
   const url = new URL(req.url, 'http://localhost');
   const pathname = url.pathname.replace(/\/+$/, '') || '/';
   const method = req.method.toUpperCase();
-  const db = getDb();
+  const db = await getDb();
 
   try {
     if (method === 'GET' && pathname === '/api/health') {
@@ -197,7 +197,7 @@ export async function handleApiRequest(req, res) {
       method,
       url,
       db,
-      helpers: { sendJson, readJsonBody, getAuthUser },
+      helpers: { sendJson, readJsonBody, getAuthUser }
     });
     if (handledByPaymentModule) return;
 
@@ -222,24 +222,24 @@ export async function handleApiRequest(req, res) {
         return sendJson(res, 400, { message: 'Password must be at least 6 characters.' });
       }
 
-      const existing = db.prepare('SELECT id FROM users WHERE email = ?').get(email);
+      const existing = await db.prepare('SELECT id FROM users WHERE email = ?').get(email);
       if (existing) {
         return sendJson(res, 409, { message: 'An account with this email is already registered.' });
       }
 
       const id = `usr_${crypto.randomUUID().slice(0, 8)}`;
       const createdAt = new Date().toISOString();
-      db.prepare(`
+      await db.prepare(`
         INSERT INTO users (id, full_name, email, phone, password_hash, role, created_at)
         VALUES (?, ?, ?, ?, ?, 'customer', ?)
       `).run(id, fullName, email, phone, hashPassword(password), createdAt);
 
-      const user = formatUser(db.prepare('SELECT * FROM users WHERE id = ?').get(id));
+      const user = formatUser(await db.prepare('SELECT * FROM users WHERE id = ?').get(id));
       const token = createToken(user);
       return sendJson(res, 201, {
         token,
         user,
-        message: `Welcome aboard, ${user.fullName}! Your account has been created.`,
+        message: `Welcome aboard, ${user.fullName}! Your account has been created.`
       });
     }
 
@@ -248,10 +248,10 @@ export async function handleApiRequest(req, res) {
       const email = String(body.email || '').trim().toLowerCase();
       const password = String(body.password || '');
 
-      const row = db.prepare('SELECT * FROM users WHERE email = ?').get(email);
+      const row = await db.prepare('SELECT * FROM users WHERE email = ?').get(email);
       if (!row || !verifyPassword(password, row.password_hash)) {
         return sendJson(res, 401, {
-          message: 'Invalid email or password. Please verify your credentials.',
+          message: 'Invalid email or password. Please verify your credentials.'
         });
       }
 
@@ -260,12 +260,12 @@ export async function handleApiRequest(req, res) {
       return sendJson(res, 200, {
         token,
         user,
-        message: `Welcome back, ${user.fullName}!`,
+        message: `Welcome back, ${user.fullName}!`
       });
     }
 
     if (method === 'GET' && pathname === '/api/auth/me') {
-      const user = getAuthUser(req);
+      const user = await getAuthUser(req);
       if (!user) {
         return sendJson(res, 401, { message: 'Authentication required.' });
       }
@@ -284,41 +284,41 @@ export async function handleApiRequest(req, res) {
         return sendJson(res, 400, { message: 'New password must be at least 6 characters.' });
       }
 
-      const row = db.prepare('SELECT * FROM users WHERE email = ?').get(email);
+      const row = await db.prepare('SELECT * FROM users WHERE email = ?').get(email);
       if (!row) {
         return sendJson(res, 404, { message: 'No registered account found for that email address.' });
       }
       if (row.role === 'admin') {
         return sendJson(res, 403, {
-          message: 'Admin passwords cannot be reset through the public demo reset tool.',
+          message: 'Admin passwords cannot be reset through the public demo reset tool.'
         });
       }
 
-      db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(
+      await db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(
         hashPassword(newPassword),
         row.id
       );
       return sendJson(res, 200, {
-        message: 'Password updated. You can now log in with your new password.',
+        message: 'Password updated. You can now log in with your new password.'
       });
     }
 
     // ---------------- PUBLIC PACKAGES & BOOKINGS ----------------
     if (method === 'GET' && pathname === '/api/packages') {
-      const rows = db.prepare('SELECT * FROM packages ORDER BY created_at ASC').all();
+      const rows = await db.prepare('SELECT * FROM packages ORDER BY created_at ASC').all();
       return sendJson(res, 200, { packages: rows.map(formatPackage) });
     }
 
     const publicPackageMatch = pathname.match(/^\/api\/packages\/([^/]+)$/);
     if (method === 'GET' && publicPackageMatch) {
-      const row = db.prepare('SELECT * FROM packages WHERE id = ?').get(publicPackageMatch[1]);
+      const row = await db.prepare('SELECT * FROM packages WHERE id = ?').get(publicPackageMatch[1]);
       if (!row) return sendJson(res, 404, { message: 'Tour package not found.' });
       return sendJson(res, 200, { package: formatPackage(row) });
     }
 
     if (method === 'POST' && pathname === '/api/bookings') {
       const body = await readJsonBody(req);
-      const authUser = getAuthUser(req);
+      const authUser = await getAuthUser(req);
 
       const customerName = String(body.customerName || '').trim();
       const customerEmail = String(body.customerEmail || '').trim().toLowerCase();
@@ -340,9 +340,9 @@ export async function handleApiRequest(req, res) {
 
       let pkgRow = null;
       if (packageId) {
-        pkgRow = db.prepare('SELECT * FROM packages WHERE id = ?').get(packageId);
+        pkgRow = await db.prepare('SELECT * FROM packages WHERE id = ?').get(packageId);
       } else if (body.packageName) {
-        pkgRow = db.prepare('SELECT * FROM packages WHERE package_name = ?').get(body.packageName);
+        pkgRow = await db.prepare('SELECT * FROM packages WHERE package_name = ?').get(body.packageName);
       }
 
       const destination = pkgRow ? pkgRow.destination : String(body.destination || '').trim();
@@ -356,7 +356,7 @@ export async function handleApiRequest(req, res) {
 
       let matchedUserId = authUser?.id || null;
       if (!matchedUserId) {
-        const userByEmail = db.prepare('SELECT id FROM users WHERE email = ?').get(customerEmail);
+        const userByEmail = await db.prepare('SELECT id FROM users WHERE email = ?').get(customerEmail);
         if (userByEmail) matchedUserId = userByEmail.id;
       }
 
@@ -364,23 +364,21 @@ export async function handleApiRequest(req, res) {
       const bookingReference = `TE-${Math.floor(100000 + Math.random() * 900000)}`;
       const now = new Date().toISOString();
 
-      db.exec('BEGIN');
-      try {
+      let seatError = null;
+      await db.transaction(async (tx) => {
         if (pkgRow) {
           if (pkgRow.available_seats < travellers) {
-            db.exec('ROLLBACK');
-            return sendJson(res, 400, {
-              message: `Only ${pkgRow.available_seats} seat(s) remain for ${pkgRow.package_name}.`,
-            });
+            seatError = `Only ${pkgRow.available_seats} seat(s) remain for ${pkgRow.package_name}.`;
+            return;
           }
-          db.prepare('UPDATE packages SET available_seats = available_seats - ?, updated_at = ? WHERE id = ?').run(
+          await tx.prepare('UPDATE packages SET available_seats = available_seats - ?, updated_at = ? WHERE id = ?').run(
             travellers,
             now,
             pkgRow.id
           );
         }
 
-        db.prepare(`
+        await tx.prepare(`
           INSERT INTO bookings (
             id, booking_reference, user_id, package_id, customer_name, customer_email,
             customer_phone, destination, package_name, travel_date, travellers,
@@ -403,25 +401,22 @@ export async function handleApiRequest(req, res) {
           now,
           now
         );
-        db.exec('COMMIT');
-      } catch (err) {
-        db.exec('ROLLBACK');
-        throw err;
-      }
+      });
+      if (seatError) return sendJson(res, 400, { message: seatError });
 
-      const created = db.prepare('SELECT * FROM bookings WHERE id = ?').get(bookingId);
+      const created = await db.prepare('SELECT * FROM bookings WHERE id = ?').get(bookingId);
       return sendJson(res, 201, formatBooking(created));
     }
 
     // ---------------- CUSTOMER DASHBOARD, BOOKINGS & PROFILE ----------------
     if (pathname.startsWith('/api/customer')) {
-      const authUser = getAuthUser(req);
+      const authUser = await getAuthUser(req);
       if (!authUser) {
         return sendJson(res, 401, { message: 'Authentication required. Please log in to continue.' });
       }
 
       if (method === 'GET' && pathname === '/api/customer/dashboard') {
-        const allBookings = getCustomerBookingsRows(db, authUser).map(formatBooking);
+        const allBookings = (await getCustomerBookingsRows(db, authUser)).map(formatBooking);
         const todayIso = new Date().toISOString().slice(0, 10);
 
         const totalBookings = allBookings.length;
@@ -432,10 +427,10 @@ export async function handleApiRequest(req, res) {
         const cancelledBookings = allBookings.filter((b) => b.status === 'Cancelled').length;
         const pendingBookings = allBookings.filter((b) => b.status === 'Pending').length;
         const confirmedBookings = allBookings.filter((b) => b.status === 'Confirmed').length;
-        const totalSpent = allBookings
-          .filter((b) => b.status !== 'Cancelled')
-          .reduce((sum, b) => sum + b.totalPrice, 0);
-        const invoiceCount = paymentModel.findInvoicesByUser(db, authUser).length;
+        const totalSpent = allBookings.
+        filter((b) => b.status !== 'Cancelled').
+        reduce((sum, b) => sum + b.totalPrice, 0);
+        const invoiceCount = (await paymentModel.findInvoicesByUser(db, authUser)).length;
         const unpaidBookings = allBookings.filter(
           (b) => b.status !== 'Cancelled' && b.paymentStatus !== 'Paid'
         ).length;
@@ -450,9 +445,9 @@ export async function handleApiRequest(req, res) {
             confirmedBookings,
             totalSpent,
             invoiceCount,
-            unpaidBookings,
+            unpaidBookings
           },
-          recentBookings: allBookings.slice(0, 5),
+          recentBookings: allBookings.slice(0, 5)
         });
       }
 
@@ -463,7 +458,7 @@ export async function handleApiRequest(req, res) {
         const toDate = (url.searchParams.get('toDate') || '').trim();
         const sort = (url.searchParams.get('sort') || 'newest').trim();
 
-        let bookings = getCustomerBookingsRows(db, authUser).map(formatBooking);
+        let bookings = (await getCustomerBookingsRows(db, authUser)).map(formatBooking);
 
         bookings = bookings.filter((b) => {
           if (status !== 'All' && b.status !== status) return false;
@@ -500,9 +495,9 @@ export async function handleApiRequest(req, res) {
       const customerBookingMatch = pathname.match(/^\/api\/customer\/bookings\/([^/]+)$/);
       if (method === 'GET' && customerBookingMatch) {
         const bookingId = customerBookingMatch[1];
-        const row = db
-          .prepare(
-            `SELECT b.*,
+        const row = await db.
+        prepare(
+          `SELECT b.*,
                     p.duration AS package_duration,
                     p.location AS package_location,
                     p.image AS package_image,
@@ -513,16 +508,16 @@ export async function handleApiRequest(req, res) {
              LEFT JOIN packages p ON b.package_id = p.id
              LEFT JOIN invoices inv ON inv.booking_id = b.id
              WHERE b.id = ? OR b.booking_reference = ?`
-          )
-          .get(bookingId, bookingId);
+        ).
+        get(bookingId, bookingId);
 
         if (!row) {
           return sendJson(res, 404, { message: 'Booking not found.' });
         }
 
         const isOwner =
-          row.user_id === authUser.id ||
-          (!row.user_id && row.customer_email.toLowerCase() === authUser.email.toLowerCase());
+        row.user_id === authUser.id ||
+        !row.user_id && row.customer_email.toLowerCase() === authUser.email.toLowerCase();
 
         if (!isOwner) {
           return sendJson(res, 403, { message: 'Forbidden. You can only access your own bookings.' });
@@ -560,38 +555,38 @@ export async function handleApiRequest(req, res) {
         if (Object.keys(errors).length > 0) {
           return sendJson(res, 400, {
             message: 'Please correct the highlighted profile fields.',
-            errors,
+            errors
           });
         }
 
-        const emailOwner = db
-          .prepare('SELECT id FROM users WHERE LOWER(email) = LOWER(?) AND id != ?')
-          .get(email, authUser.id);
+        const emailOwner = await db.
+        prepare('SELECT id FROM users WHERE LOWER(email) = LOWER(?) AND id != ?').
+        get(email, authUser.id);
         if (emailOwner) {
           return sendJson(res, 409, {
             message: 'Another account is already using this email address.',
-            errors: { email: 'This email address is already registered.' },
+            errors: { email: 'This email address is already registered.' }
           });
         }
 
-        db.prepare(
+        await db.prepare(
           'UPDATE users SET full_name = ?, email = ?, phone = ?, avatar_url = ? WHERE id = ?'
         ).run(fullName, email, phone, avatarUrl, authUser.id);
 
-        const updatedUser = formatUser(db.prepare('SELECT * FROM users WHERE id = ?').get(authUser.id));
+        const updatedUser = formatUser(await db.prepare('SELECT * FROM users WHERE id = ?').get(authUser.id));
         const token = createToken(updatedUser);
 
         return sendJson(res, 200, {
           user: updatedUser,
           token,
-          message: 'Your profile details have been updated.',
+          message: 'Your profile details have been updated.'
         });
       }
     }
 
     // ---------------- ADMIN AUTHORIZATION GUARD ----------------
     if (pathname.startsWith('/api/admin')) {
-      const authUser = getAuthUser(req);
+      const authUser = await getAuthUser(req);
       if (!authUser) {
         return sendJson(res, 401, { message: 'Authentication required. Please log in as an administrator.' });
       }
@@ -601,28 +596,28 @@ export async function handleApiRequest(req, res) {
 
       // 1. Dashboard Overview
       if (method === 'GET' && pathname === '/api/admin/dashboard') {
-        const totalPackages = db.prepare('SELECT COUNT(*) AS count FROM packages').get().count;
-        const totalCustomers = db
-          .prepare("SELECT COUNT(*) AS count FROM users WHERE role = 'customer'")
-          .get().count;
-        const totalBookings = db.prepare('SELECT COUNT(*) AS count FROM bookings').get().count;
-        const pendingBookings = db
-          .prepare("SELECT COUNT(*) AS count FROM bookings WHERE status = 'Pending'")
-          .get().count;
-        const confirmedBookings = db
-          .prepare("SELECT COUNT(*) AS count FROM bookings WHERE status = 'Confirmed'")
-          .get().count;
-        const cancelledBookings = db
-          .prepare("SELECT COUNT(*) AS count FROM bookings WHERE status = 'Cancelled'")
-          .get().count;
-        const totalRevenueRow = db
-          .prepare("SELECT COALESCE(SUM(total_price), 0) AS revenue FROM bookings WHERE status != 'Cancelled'")
-          .get();
+        const totalPackages = (await db.prepare('SELECT COUNT(*) AS count FROM packages').get()).count;
+        const totalCustomers = (await db.
+        prepare("SELECT COUNT(*) AS count FROM users WHERE role = 'customer'").
+        get()).count;
+        const totalBookings = (await db.prepare('SELECT COUNT(*) AS count FROM bookings').get()).count;
+        const pendingBookings = (await db.
+        prepare("SELECT COUNT(*) AS count FROM bookings WHERE status = 'Pending'").
+        get()).count;
+        const confirmedBookings = (await db.
+        prepare("SELECT COUNT(*) AS count FROM bookings WHERE status = 'Confirmed'").
+        get()).count;
+        const cancelledBookings = (await db.
+        prepare("SELECT COUNT(*) AS count FROM bookings WHERE status = 'Cancelled'").
+        get()).count;
+        const totalRevenueRow = await db.
+        prepare("SELECT COALESCE(SUM(total_price), 0) AS revenue FROM bookings WHERE status != 'Cancelled'").
+        get();
 
-        const recentRows = db
-          .prepare('SELECT * FROM bookings ORDER BY created_at DESC LIMIT 8')
-          .all();
-        const paymentStats = paymentModel.getAdminPaymentStats(db);
+        const recentRows = await db.
+        prepare('SELECT * FROM bookings ORDER BY created_at DESC LIMIT 8').
+        all();
+        const paymentStats = await paymentModel.getAdminPaymentStats(db);
 
         return sendJson(res, 200, {
           stats: {
@@ -632,16 +627,16 @@ export async function handleApiRequest(req, res) {
             pendingBookings,
             confirmedBookings,
             cancelledBookings,
-            totalRevenue: Number(totalRevenueRow.revenue || 0),
+            totalRevenue: Number(totalRevenueRow.revenue || 0)
           },
           paymentStats,
-          recentBookings: recentRows.map(formatBooking),
+          recentBookings: recentRows.map(formatBooking)
         });
       }
 
       // 2. Tour Package Management
       if (method === 'GET' && pathname === '/api/admin/packages') {
-        const rows = db.prepare('SELECT * FROM packages ORDER BY created_at DESC').all();
+        const rows = await db.prepare('SELECT * FROM packages ORDER BY created_at DESC').all();
         return sendJson(res, 200, { packages: rows.map(formatPackage) });
       }
 
@@ -651,7 +646,7 @@ export async function handleApiRequest(req, res) {
         if (!validation.isValid) {
           return sendJson(res, 400, {
             message: 'Please fix the highlighted package details.',
-            errors: validation.errors,
+            errors: validation.errors
           });
         }
 
@@ -660,7 +655,7 @@ export async function handleApiRequest(req, res) {
         const id = `${baseSlug}-${crypto.randomUUID().slice(0, 5)}`;
         const now = new Date().toISOString();
 
-        db.prepare(`
+        await db.prepare(`
           INSERT INTO packages (
             id, package_name, destination, location, description, price_per_person,
             duration, available_dates, image, images, inclusions, exclusions,
@@ -685,17 +680,17 @@ export async function handleApiRequest(req, res) {
           now
         );
 
-        const created = db.prepare('SELECT * FROM packages WHERE id = ?').get(id);
+        const created = await db.prepare('SELECT * FROM packages WHERE id = ?').get(id);
         return sendJson(res, 201, {
           package: formatPackage(created),
-          message: `Package "${d.packageName}" added successfully.`,
+          message: `Package "${d.packageName}" added successfully.`
         });
       }
 
       const adminPkgMatch = pathname.match(/^\/api\/admin\/packages\/([^/]+)$/);
       if (adminPkgMatch) {
         const pkgId = adminPkgMatch[1];
-        const existing = db.prepare('SELECT * FROM packages WHERE id = ?').get(pkgId);
+        const existing = await db.prepare('SELECT * FROM packages WHERE id = ?').get(pkgId);
         if (!existing) {
           return sendJson(res, 404, { message: 'Tour package not found.' });
         }
@@ -706,13 +701,13 @@ export async function handleApiRequest(req, res) {
           if (!validation.isValid) {
             return sendJson(res, 400, {
               message: 'Please fix the highlighted package details.',
-              errors: validation.errors,
+              errors: validation.errors
             });
           }
 
           const d = validation.data;
           const now = new Date().toISOString();
-          db.prepare(`
+          await db.prepare(`
             UPDATE packages SET
               package_name = ?,
               destination = ?,
@@ -747,18 +742,18 @@ export async function handleApiRequest(req, res) {
             pkgId
           );
 
-          const updated = db.prepare('SELECT * FROM packages WHERE id = ?').get(pkgId);
+          const updated = await db.prepare('SELECT * FROM packages WHERE id = ?').get(pkgId);
           return sendJson(res, 200, {
             package: formatPackage(updated),
-            message: `Package "${d.packageName}" updated successfully.`,
+            message: `Package "${d.packageName}" updated successfully.`
           });
         }
 
         if (method === 'DELETE') {
-          db.prepare('DELETE FROM packages WHERE id = ?').run(pkgId);
+          await db.prepare('DELETE FROM packages WHERE id = ?').run(pkgId);
           return sendJson(res, 200, {
             deletedId: pkgId,
-            message: `Package "${existing.package_name}" deleted successfully.`,
+            message: `Package "${existing.package_name}" deleted successfully.`
           });
         }
       }
@@ -766,9 +761,9 @@ export async function handleApiRequest(req, res) {
       // 3. Customer Management
       if (method === 'GET' && pathname === '/api/admin/customers') {
         const search = (url.searchParams.get('search') || '').trim().toLowerCase();
-        const customers = db
-          .prepare(
-            `SELECT u.id, u.full_name, u.email, u.phone, u.role, u.created_at,
+        const customers = await db.
+        prepare(
+          `SELECT u.id, u.full_name, u.email, u.phone, u.role, u.created_at,
                     COUNT(b.id) AS total_bookings,
                     COALESCE(SUM(CASE WHEN b.status != 'Cancelled' THEN b.total_price ELSE 0 END), 0) AS total_spent,
                     MAX(b.created_at) AS last_booking_at
@@ -777,23 +772,23 @@ export async function handleApiRequest(req, res) {
              WHERE u.role = 'customer'
              GROUP BY u.id
              ORDER BY u.created_at DESC`
-          )
-          .all();
+        ).
+        all();
 
-        const formatted = customers
-          .map((row) => ({
-            ...formatUser(row),
-            totalBookings: Number(row.total_bookings || 0),
-            totalSpent: Number(row.total_spent || 0),
-            lastBookingAt: row.last_booking_at || null,
-          }))
-          .filter((cust) => {
-            if (!search) return true;
-            return (
-              cust.fullName.toLowerCase().includes(search) ||
-              cust.email.toLowerCase().includes(search)
-            );
-          });
+        const formatted = customers.
+        map((row) => ({
+          ...formatUser(row),
+          totalBookings: Number(row.total_bookings || 0),
+          totalSpent: Number(row.total_spent || 0),
+          lastBookingAt: row.last_booking_at || null
+        })).
+        filter((cust) => {
+          if (!search) return true;
+          return (
+            cust.fullName.toLowerCase().includes(search) ||
+            cust.email.toLowerCase().includes(search));
+
+        });
 
         return sendJson(res, 200, { customers: formatted });
       }
@@ -801,33 +796,33 @@ export async function handleApiRequest(req, res) {
       const adminCustomerMatch = pathname.match(/^\/api\/admin\/customers\/([^/]+)$/);
       if (method === 'GET' && adminCustomerMatch) {
         const custId = adminCustomerMatch[1];
-        const row = db
-          .prepare("SELECT * FROM users WHERE id = ? AND role = 'customer'")
-          .get(custId);
+        const row = await db.
+        prepare("SELECT * FROM users WHERE id = ? AND role = 'customer'").
+        get(custId);
         if (!row) {
           return sendJson(res, 404, { message: 'Customer not found.' });
         }
 
-        const bookings = db
-          .prepare(
-            `SELECT * FROM bookings
+        const bookings = (await db.
+        prepare(
+          `SELECT * FROM bookings
              WHERE user_id = ? OR LOWER(customer_email) = LOWER(?)
              ORDER BY created_at DESC`
-          )
-          .all(row.id, row.email)
-          .map(formatBooking);
+        ).
+        all(row.id, row.email)).
+        map(formatBooking);
 
-        const totalSpent = bookings
-          .filter((b) => b.status !== 'Cancelled')
-          .reduce((sum, b) => sum + b.totalPrice, 0);
+        const totalSpent = bookings.
+        filter((b) => b.status !== 'Cancelled').
+        reduce((sum, b) => sum + b.totalPrice, 0);
 
         return sendJson(res, 200, {
           customer: {
             ...formatUser(row),
             totalBookings: bookings.length,
-            totalSpent,
+            totalSpent
           },
-          bookings,
+          bookings
         });
       }
 
@@ -836,14 +831,14 @@ export async function handleApiRequest(req, res) {
         const status = (url.searchParams.get('status') || 'All').trim();
         const search = (url.searchParams.get('search') || '').trim().toLowerCase();
 
-        const rows = db
-          .prepare(
-            `SELECT b.*, inv.id AS invoice_id, inv.invoice_number AS invoice_number
+        const rows = await db.
+        prepare(
+          `SELECT b.*, inv.id AS invoice_id, inv.invoice_number AS invoice_number
              FROM bookings b
              LEFT JOIN invoices inv ON inv.booking_id = b.id
              ORDER BY b.created_at DESC`
-          )
-          .all();
+        ).
+        all();
         const formatted = rows.map(formatBooking).filter((b) => {
           const matchesStatus = status === 'All' || b.status === status;
           if (!matchesStatus) return false;
@@ -851,8 +846,8 @@ export async function handleApiRequest(req, res) {
           return (
             b.customerName.toLowerCase().includes(search) ||
             b.bookingReference.toLowerCase().includes(search) ||
-            b.id.toLowerCase().includes(search)
-          );
+            b.id.toLowerCase().includes(search));
+
         });
 
         return sendJson(res, 200, { bookings: formatted });
@@ -866,11 +861,11 @@ export async function handleApiRequest(req, res) {
 
         if (!VALID_BOOKING_STATUSES.includes(nextStatus)) {
           return sendJson(res, 400, {
-            message: 'Invalid status. Must be Pending, Confirmed, Completed, or Cancelled.',
+            message: 'Invalid status. Must be Pending, Confirmed, Completed, or Cancelled.'
           });
         }
 
-        const existing = db.prepare('SELECT * FROM bookings WHERE id = ?').get(bookingId);
+        const existing = await db.prepare('SELECT * FROM bookings WHERE id = ?').get(bookingId);
         if (!existing) {
           return sendJson(res, 404, { message: 'Booking not found.' });
         }
@@ -878,53 +873,47 @@ export async function handleApiRequest(req, res) {
         const now = new Date().toISOString();
         const prevStatus = existing.status;
 
-        db.exec('BEGIN');
-        try {
+        let capacityError = null;
+        await db.transaction(async (tx) => {
           if (existing.package_id && prevStatus !== nextStatus) {
-            const pkg = db
-              .prepare('SELECT * FROM packages WHERE id = ?')
-              .get(existing.package_id);
+            const pkg = await tx.prepare('SELECT * FROM packages WHERE id = ?').get(existing.package_id);
 
             if (pkg) {
               if (prevStatus !== 'Cancelled' && nextStatus === 'Cancelled') {
-                db.prepare(
+                await tx.prepare(
                   'UPDATE packages SET available_seats = available_seats + ?, updated_at = ? WHERE id = ?'
                 ).run(existing.travellers, now, pkg.id);
               } else if (prevStatus === 'Cancelled' && nextStatus !== 'Cancelled') {
                 if (pkg.available_seats < existing.travellers) {
-                  db.exec('ROLLBACK');
-                  return sendJson(res, 400, {
-                    message: `Cannot reactivate booking: only ${pkg.available_seats} seat(s) left in ${pkg.package_name}.`,
-                  });
+                  capacityError = `Cannot reactivate booking: only ${pkg.available_seats} seat(s) left in ${pkg.package_name}.`;
+                  return;
                 }
-                db.prepare(
+                await tx.prepare(
                   'UPDATE packages SET available_seats = available_seats - ?, updated_at = ? WHERE id = ?'
                 ).run(existing.travellers, now, pkg.id);
               }
             }
           }
 
-          db.prepare('UPDATE bookings SET status = ?, updated_at = ? WHERE id = ?').run(
+          if (capacityError) return;
+          await tx.prepare('UPDATE bookings SET status = ?, updated_at = ? WHERE id = ?').run(
             nextStatus,
             now,
             bookingId
           );
-          db.exec('COMMIT');
-        } catch (err) {
-          db.exec('ROLLBACK');
-          throw err;
-        }
+        });
+        if (capacityError) return sendJson(res, 400, { message: capacityError });
 
-        const updated = db.prepare('SELECT * FROM bookings WHERE id = ?').get(bookingId);
+        const updated = await db.prepare('SELECT * FROM bookings WHERE id = ?').get(bookingId);
         return sendJson(res, 200, {
           booking: formatBooking(updated),
-          message: `Booking ${updated.booking_reference} marked as ${nextStatus}.`,
+          message: `Booking ${updated.booking_reference} marked as ${nextStatus}.`
         });
       }
 
       const adminBookingMatch = pathname.match(/^\/api\/admin\/bookings\/([^/]+)$/);
       if (method === 'GET' && adminBookingMatch) {
-        const row = db.prepare('SELECT * FROM bookings WHERE id = ?').get(adminBookingMatch[1]);
+        const row = await db.prepare('SELECT * FROM bookings WHERE id = ?').get(adminBookingMatch[1]);
         if (!row) {
           return sendJson(res, 404, { message: 'Booking not found.' });
         }

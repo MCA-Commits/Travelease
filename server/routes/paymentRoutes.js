@@ -3,13 +3,13 @@ import { paymentController } from '../controllers/paymentController.js';
 export async function handlePaymentRoutes({ req, res, pathname, method, url, db, helpers }) {
   // ---------------- CUSTOMER PAYMENT & INVOICE ROUTES ----------------
   if (
-    pathname.startsWith('/api/customer/payments') ||
-    pathname.startsWith('/api/customer/invoices')
-  ) {
-    const authUser = helpers.getAuthUser(req);
+  pathname.startsWith('/api/customer/payments') ||
+  pathname.startsWith('/api/customer/invoices'))
+  {
+    const authUser = await helpers.getAuthUser(req);
     if (!authUser) {
       helpers.sendJson(res, 401, {
-        message: 'Authentication required. Please log in to continue.',
+        message: 'Authentication required. Please log in to continue.'
       });
       return true;
     }
@@ -25,35 +25,35 @@ export async function handlePaymentRoutes({ req, res, pathname, method, url, db,
     }
 
     if (method === 'GET' && pathname === '/api/customer/payments') {
-      paymentController.listCustomerPayments({ res, db, authUser, helpers });
+      await paymentController.listCustomerPayments({ res, db, authUser, helpers });
       return true;
     }
 
     const customerPaymentMatch = pathname.match(/^\/api\/customer\/payments\/([^/]+)$/);
     if (method === 'GET' && customerPaymentMatch) {
-      paymentController.getCustomerPaymentDetail({
+      await paymentController.getCustomerPaymentDetail({
         res,
         db,
         authUser,
         paymentId: decodeURIComponent(customerPaymentMatch[1]),
-        helpers,
+        helpers
       });
       return true;
     }
 
     if (method === 'GET' && pathname === '/api/customer/invoices') {
-      paymentController.listCustomerInvoices({ res, db, authUser, url, helpers });
+      await paymentController.listCustomerInvoices({ res, db, authUser, url, helpers });
       return true;
     }
 
     const customerInvoiceMatch = pathname.match(/^\/api\/customer\/invoices\/([^/]+)$/);
     if (method === 'GET' && customerInvoiceMatch) {
-      paymentController.getCustomerInvoiceDetail({
+      await paymentController.getCustomerInvoiceDetail({
         res,
         db,
         authUser,
         invoiceId: decodeURIComponent(customerInvoiceMatch[1]),
-        helpers,
+        helpers
       });
       return true;
     }
@@ -61,46 +61,46 @@ export async function handlePaymentRoutes({ req, res, pathname, method, url, db,
 
   // ---------------- ADMIN PAYMENT & INVOICE ROUTES ----------------
   if (
-    pathname.startsWith('/api/admin/payments') ||
-    pathname.startsWith('/api/admin/invoices')
-  ) {
-    const authUser = helpers.getAuthUser(req);
+  pathname.startsWith('/api/admin/payments') ||
+  pathname.startsWith('/api/admin/invoices'))
+  {
+    const authUser = await helpers.getAuthUser(req);
     if (!authUser) {
       helpers.sendJson(res, 401, {
-        message: 'Authentication required. Please log in as an administrator.',
+        message: 'Authentication required. Please log in as an administrator.'
       });
       return true;
     }
     if (authUser.role !== 'admin') {
       helpers.sendJson(res, 403, {
-        message: 'Forbidden. Administrator privileges are required.',
+        message: 'Forbidden. Administrator privileges are required.'
       });
       return true;
     }
 
     if (method === 'GET' && pathname === '/api/admin/payments') {
-      paymentController.listAdminPayments({ res, db, url, helpers });
+      await paymentController.listAdminPayments({ res, db, url, helpers });
       return true;
     }
 
     const adminPaymentMatch = pathname.match(/^\/api\/admin\/payments\/([^/]+)$/);
     if (method === 'GET' && adminPaymentMatch) {
-      paymentController.getAdminPaymentDetail({
+      await paymentController.getAdminPaymentDetail({
         res,
         db,
         paymentId: decodeURIComponent(adminPaymentMatch[1]),
-        helpers,
+        helpers
       });
       return true;
     }
 
     const adminInvoiceMatch = pathname.match(/^\/api\/admin\/invoices\/([^/]+)$/);
     if (method === 'GET' && adminInvoiceMatch) {
-      paymentController.getAdminInvoiceDetail({
+      await paymentController.getAdminInvoiceDetail({
         res,
         db,
         invoiceId: decodeURIComponent(adminInvoiceMatch[1]),
-        helpers,
+        helpers
       });
       return true;
     }
