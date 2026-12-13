@@ -1,4 +1,4 @@
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+import { apiRequest } from './apiClient';
 
 export const TOUR_PACKAGES = [
   {
@@ -11,6 +11,7 @@ export const TOUR_PACKAGES = [
     image: 'https://images.unsplash.com/photo-1582510003544-4d00b7f74220?auto=format&fit=crop&w=900&q=80',
     description: 'Tea estates, Nilgiri Mountain Railway, and serene botanical gardens in the Queen of Hill Stations.',
     highlights: ['Nilgiri Toy Train Ride', 'Doddabetta Peak Sunrise', 'Ooty Lake Boating', 'Tea Factory Tour'],
+    availableSeats: 18,
   },
   {
     _id: 'kodaikanal-pine-valley',
@@ -22,6 +23,7 @@ export const TOUR_PACKAGES = [
     image: 'https://images.unsplash.com/photo-1593693397690-362cb9666fc2?auto=format&fit=crop&w=900&q=80',
     description: 'Misty pine forests, Coaker’s Walk, and tranquil lakeside cycling in the Princess of Hill Stations.',
     highlights: ['Coaker’s Walk & Pillar Rocks', 'Kodai Lake Boating', 'Pine Forest Trail', 'Guna Caves Visit'],
+    availableSeats: 14,
   },
   {
     _id: 'goa-coastal-vibes',
@@ -33,6 +35,7 @@ export const TOUR_PACKAGES = [
     image: 'https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?auto=format&fit=crop&w=900&q=80',
     description: 'Golden beaches, Portuguese heritage forts, water sports, and vibrant sunset beach shacks.',
     highlights: ['North & South Goa Beaches', 'Aguada Fort Sunset', 'Mandovi River Cruise', 'Water Sports Combo'],
+    availableSeats: 22,
   },
   {
     _id: 'kerala-backwaters',
@@ -44,6 +47,7 @@ export const TOUR_PACKAGES = [
     image: 'https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?auto=format&fit=crop&w=900&q=80',
     description: 'Private Alleppey houseboat cruise, lush Munnar tea gardens, and tranquil coconut lagoons.',
     highlights: ['Alleppey Houseboat Stay', 'Munnar Tea Plantations', 'Kathakali Cultural Show', 'Periyar Wildlife Safari'],
+    availableSeats: 12,
   },
   {
     _id: 'manali-snow-peaks',
@@ -55,6 +59,7 @@ export const TOUR_PACKAGES = [
     image: 'https://images.unsplash.com/photo-1626621341517-bbf3d9990a23?auto=format&fit=crop&w=900&q=80',
     description: 'Snow-clad Himalayan peaks, Solang Valley paragliding, and cozy riverside cafes in Old Manali.',
     highlights: ['Solang Valley Snow Activities', 'Atal Tunnel & Rohtang Pass', 'Hadimba Devi Temple', 'Old Manali Cafe Walk'],
+    availableSeats: 16,
   },
   {
     _id: 'jaipur-royal-heritage',
@@ -66,46 +71,49 @@ export const TOUR_PACKAGES = [
     image: 'https://images.unsplash.com/photo-1477587458883-47145ed94245?auto=format&fit=crop&w=900&q=80',
     description: 'Majestic Amber Fort, Hawa Mahal, vibrant bazaars, and authentic Rajasthani royal hospitality.',
     highlights: ['Amber Fort & Jal Mahal', 'Hawa Mahal & City Palace', 'Chokhi Dhani Dinner', 'Johari Bazaar Shopping'],
+    availableSeats: 20,
   },
 ];
 
 export const bookingService = {
-  create: async (bookingPayload) => {
-    const token = localStorage.getItem('travelease_token');
-
-    if (token && bookingPayload.backendPackageId) {
-      try {
-        const res = await fetch(`${API_BASE_URL}/bookings`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify(bookingPayload),
-        });
-        if (res.ok) {
-          const saved = await res.json();
-          return { ...saved, isDemo: false };
-        }
-      } catch {
-        // Fall through to frontend demonstration state if backend is unavailable
+  getPackages: async () => {
+    try {
+      const data = await apiRequest('/packages');
+      if (Array.isArray(data?.packages) && data.packages.length > 0) {
+        return data.packages;
       }
+      return TOUR_PACKAGES;
+    } catch {
+      return TOUR_PACKAGES;
     }
+  },
 
-    const randomId = Math.floor(100000 + Math.random() * 900000);
-    return {
-      bookingReference: `TE-${randomId}`,
-      customerName: bookingPayload.customerName,
-      customerEmail: bookingPayload.customerEmail,
-      customerPhone: bookingPayload.customerPhone,
-      destination: bookingPayload.destination,
-      packageName: bookingPayload.packageName,
-      travelDate: bookingPayload.travelDate,
-      travellers: bookingPayload.travellers,
-      specialRequests: bookingPayload.specialRequests,
-      totalPrice: bookingPayload.totalPrice,
-      status: 'Confirmed (Demonstration)',
-      isDemo: true,
-    };
+  create: async (bookingPayload) => {
+    try {
+      const saved = await apiRequest('/bookings', {
+        method: 'POST',
+        body: bookingPayload,
+      });
+      return { ...saved, isDemo: false };
+    } catch (error) {
+      if (error.status && error.status >= 400 && error.status < 500) {
+        throw error;
+      }
+      const randomId = Math.floor(100000 + Math.random() * 900000);
+      return {
+        bookingReference: `TE-${randomId}`,
+        customerName: bookingPayload.customerName,
+        customerEmail: bookingPayload.customerEmail,
+        customerPhone: bookingPayload.customerPhone,
+        destination: bookingPayload.destination,
+        packageName: bookingPayload.packageName,
+        travelDate: bookingPayload.travelDate,
+        travellers: bookingPayload.travellers,
+        specialRequests: bookingPayload.specialRequests,
+        totalPrice: bookingPayload.totalPrice,
+        status: 'Pending',
+        isDemo: true,
+      };
+    }
   },
 };

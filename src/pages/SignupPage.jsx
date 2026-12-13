@@ -33,6 +33,7 @@ export default function SignupPage() {
 
   const [errors, setErrors] = useState({})
   const [statusMessage, setStatusMessage] = useState(null)
+  const [submitting, setSubmitting] = useState(false)
 
   const validate = () => {
     const nextErrors = {}
@@ -73,18 +74,20 @@ export default function SignupPage() {
     return Object.keys(nextErrors).length === 0
   }
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault()
     setStatusMessage(null)
 
     if (!validate()) return
 
-    const result = register({
+    setSubmitting(true)
+    const result = await register({
       fullName,
       email,
       phone,
       password,
     })
+    setSubmitting(false)
 
     if (!result.ok) {
       setStatusMessage({ type: 'error', text: result.message })
@@ -94,7 +97,7 @@ export default function SignupPage() {
     setStatusMessage({ type: 'success', text: result.message })
     setTimeout(() => {
       navigate('/destinations')
-    }, 900)
+    }, 800)
   }
 
   return (
@@ -261,8 +264,8 @@ export default function SignupPage() {
                 )}
               </div>
 
-              <button type="submit" className="btn-crimson auth-submit-btn">
-                Create Travelease Account
+              <button type="submit" className="btn-crimson auth-submit-btn" disabled={submitting}>
+                {submitting ? 'Creating Account...' : 'Create Travelease Account'}
               </button>
             </form>
 

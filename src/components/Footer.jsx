@@ -4,7 +4,7 @@ import './Footer.css'
 
 export default function Footer() {
   return (
-    <footer className="site-footer">
+    <footer className="site-footer no-print">
       <div className="footer-web-accent" aria-hidden="true">
         <svg viewBox="0 0 200 200" width="180" height="180">
           <path

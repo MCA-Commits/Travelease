@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/useAuth'
 import './AuthPages.css'
 
@@ -21,14 +21,19 @@ function EyeIcon({ visible }) {
 export default function LoginPage() {
   const { login, rememberedEmail, resetPasswordDemo } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
+  const redirectTarget = location.state?.from
 
   const [email, setEmail] = useState(rememberedEmail || '')
   const [password, setPassword] = useState('')
   const [rememberMe, setRememberMe] = useState(Boolean(rememberedEmail))
   const [showPassword, setShowPassword] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
 
   const [errors, setErrors] = useState({})
-  const [statusMessage, setStatusMessage] = useState(null)
+  const [statusMessage, setStatusMessage] = useState(
+    location.state?.notice ? { type: 'error', text: location.state.notice } : null
+  )
 
   const [showForgot, setShowForgot] = useState(false)
   const [resetEmail, setResetEmail] = useState('')
@@ -55,25 +60,35 @@ export default function LoginPage() {
     return Object.keys(nextErrors).length === 0
   }
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault()
     setStatusMessage(null)
 
     if (!validate()) return
 
-    const result = login({ email, password, rememberMe })
+    setSubmitting(true)
+    const result = await login({ email, password, rememberMe })
+    setSubmitting(false)
+
     if (!result.ok) {
       setStatusMessage({ type: 'error', text: result.message })
       return
     }
 
     setStatusMessage({ type: 'success', text: result.message })
+    const destination =
+      result.user?.role === 'admin'
+        ? redirectTarget || '/admin'
+        : redirectTarget && !redirectTarget.startsWith('/admin')
+          ? redirectTarget
+          : '/destinations'
+
     setTimeout(() => {
-      navigate('/destinations')
-    }, 800)
+      navigate(destination)
+    }, 600)
   }
 
-  const handleForgotSubmit = (event) => {
+  const handleForgotSubmit = async (event) => {
     event.preventDefault()
     setResetFeedback(null)
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -87,7 +102,7 @@ export default function LoginPage() {
       return
     }
 
-    const res = resetPasswordDemo(resetEmail, resetNewPassword)
+    const res = await resetPasswordDemo(resetEmail, resetNewPassword)
     setResetFeedback({ type: res.ok ? 'success' : 'error', text: res.message })
     if (res.ok) {
       setEmail(resetEmail.trim())
@@ -126,9 +141,9 @@ export default function LoginPage() {
             </div>
 
             <div className="auth-demo-note">
-              <strong>Frontend Demo Notice:</strong> Login and registration use browser{' '}
-              <code>localStorage</code> for demonstration only and are not secure backend
-              authentication.
+              <strong>Portal Access:</strong> Customers can sign in or register normally.{' '}
+              Administrators can access <code>/admin</code> using{' '}
+              <code>admin@travelease.com</code> / <code>Admin@123</code>.
             </div>
 
             <svg className="auth-aside-web" viewBox="0 0 180 180" width="160" height="160" aria-hidden="true">
@@ -218,8 +233,8 @@ export default function LoginPage() {
                 </button>
               </div>
 
-              <button type="submit" className="btn-crimson auth-submit-btn">
-                Sign In to Travelease
+              <button type="submit" className="btn-crimson auth-submit-btn" disabled={submitting}>
+                {submitting ? 'Signing In...' : 'Sign In to Travelease'}
               </button>
             </form>
 

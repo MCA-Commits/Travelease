@@ -1,5 +1,5 @@
 import { useLocation, Link } from 'react-router-dom';
-import { CheckCircle2, Printer, ArrowLeft } from 'lucide-react';
+import { CheckCircle2, CreditCard, FileText, Printer, ArrowLeft } from 'lucide-react';
 import './BookingPages.css';
 
 export default function BookingConfirmationPage() {
@@ -24,16 +24,23 @@ export default function BookingConfirmationPage() {
     );
   }
 
+  const paymentStatus = booking.paymentStatus || 'Unpaid';
+  const canProceedToPayment =
+    Boolean(booking.id) && booking.status !== 'Cancelled' && paymentStatus !== 'Paid';
+
   return (
     <div className="booking-page">
       <div className="booking-container" style={{ paddingTop: 32 }}>
         <div className="booking-confirm-card">
           <CheckCircle2 size={58} color="#E50914" style={{ margin: '0 auto 14px' }} />
           <h1 style={{ fontSize: '2rem', fontWeight: 800, marginBottom: 8 }}>
-            Booking Confirmed!
+            {paymentStatus === 'Paid' ? 'Booking Confirmed!' : 'Reservation Received!'}
           </h1>
           <p style={{ color: 'var(--text-secondary)' }}>
-            Thank you, <strong>{booking.customerName}</strong>. Your TravelEase adventure is locked in.
+            Thank you, <strong>{booking.customerName}</strong>.{' '}
+            {paymentStatus === 'Paid'
+              ? 'Your payment is verified and your TravelEase adventure is locked in.'
+              : 'Review your reservation details below and proceed to payment to confirm your trip.'}
           </p>
 
           <div className="booking-confirm-details">
@@ -63,7 +70,33 @@ export default function BookingConfirmationPage() {
             </div>
             <div className="booking-summary-row">
               <span style={{ color: 'var(--text-secondary)' }}>Booking Status</span>
-              <strong style={{ color: '#4ade80' }}>{booking.status}</strong>
+              <strong
+                style={{
+                  color:
+                    booking.status === 'Confirmed'
+                      ? '#4ade80'
+                      : booking.status === 'Cancelled'
+                        ? '#f87171'
+                        : '#fbbf24',
+                }}
+              >
+                {booking.status}
+              </strong>
+            </div>
+            <div className="booking-summary-row">
+              <span style={{ color: 'var(--text-secondary)' }}>Payment Status</span>
+              <strong
+                style={{
+                  color:
+                    paymentStatus === 'Paid'
+                      ? '#4ade80'
+                      : paymentStatus === 'Failed'
+                        ? '#f87171'
+                        : '#fbbf24',
+                }}
+              >
+                {paymentStatus}
+              </strong>
             </div>
             <div className="booking-summary-total">
               <strong>Total Amount</strong>
@@ -72,10 +105,24 @@ export default function BookingConfirmationPage() {
           </div>
 
           <div className="no-print" style={{ display: 'flex', gap: 14, justifyContent: 'center', flexWrap: 'wrap' }}>
+            {canProceedToPayment && (
+              <Link
+                to={`/payment/${booking.id}`}
+                state={{ booking }}
+                className="booking-btn booking-btn-primary"
+              >
+                <CreditCard size={16} /> Proceed to Payment
+              </Link>
+            )}
+            {paymentStatus === 'Paid' && (
+              <Link to="/invoices" className="booking-btn booking-btn-primary">
+                <FileText size={16} /> View Invoice
+              </Link>
+            )}
             <Link to="/book" className="booking-btn booking-btn-outline">
               <ArrowLeft size={16} /> Back to Packages
             </Link>
-            <button type="button" className="booking-btn booking-btn-primary" onClick={() => window.print()}>
+            <button type="button" className="booking-btn booking-btn-outline" onClick={() => window.print()}>
               <Printer size={16} /> Print Booking
             </button>
           </div>

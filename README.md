@@ -1,198 +1,197 @@
-# ✈️ TravelEase – Bookings Module
+# ✈️ TravelEase – Travel Booking & Management System
 
-<p align="center">
-  <strong>Seamless Travel Booking Management</strong>
-  <br/>
-  Create, manage and track travel bookings with TravelEase.
-</p>
-
-<p align="center">
-  <img src="https://img.shields.io/badge/Module-Bookings-blue?style=for-the-badge" />
-  <img src="https://img.shields.io/badge/Project-TravelEase-orange?style=for-the-badge" />
-  <img src="https://img.shields.io/badge/Status-In%20Development-yellow?style=for-the-badge" />
-</p>
+\<p align="center">   \<strong>Your Journey, Our Responsibility!\</strong>   \<br/>   Explore destinations, book amazing travel packages, and manage your entire travel experience in one place. \</p>
 
 ---
 
-## 🌍 Overview
+## 🌍 About the Project
 
-The **Bookings Module** is an important component of TravelEase that allows customers to manage their travel reservations in one place.
+**TravelEase** is a modern travel booking web application designed to make travel planning simple, convenient, and organized.
 
-It provides a simple booking experience where users can create bookings, view their booking details, track booking status and manage existing reservations.
+It provides separate **Customer and Admin portals**, allowing customers to explore tour packages, create bookings, make payments, and download invoices, while administrators can efficiently manage packages, customers, bookings, and payment transactions.
 
 ## ✨ Key Features
 
-| Feature | Description |
-|---|---|
-| 📋 View Bookings | View the user's existing bookings. |
-| ➕ Create Booking | Create a new travel reservation. |
-| 🔍 Booking Details | View complete booking information. |
-| ✏️ Update Booking | Modify booking details where supported. |
-| ❌ Cancel Booking | Cancel an existing reservation where supported. |
-| 📊 Track Status | Check the current booking status. |
+### 👤 Customer Portal
 
-> Edit this feature list to include only the functionality implemented in your module.
+- 🌎 Browse destinations and explore tour packages.
+- 🧳 Create and manage travel bookings.
+- 📋 View detailed booking information.
+- 💳 Make payments using a clearly labelled sandbox checkout.
+- ✅ View payment confirmation and payment status.
+- 🧾 Access previous invoices and download PDF invoices.
+- 👤 Manage personal profile details.
 
-## 🔄 Booking Workflow
+### 🛠️ Admin Portal
 
-```text
-       Customer Login
-              |
-              ▼
-       Explore Travel
-              |
-              ▼
-        Select Package
-              |
-              ▼
-       Enter Booking Details
-              |
-              ▼
-       Confirm Booking
-              |
-              ▼
-       View My Bookings
-              |
-              ▼
-       Track Booking Status
-```
+- 📦 Manage tour packages and destinations.
+- 👥 View and manage customer information.
+- 📅 Monitor and manage customer bookings.
+- 💰 View all payment transactions.
+- 🔍 Search payments by customer name or booking ID.
+- 🎯 Filter transactions by payment status.
+- 🧾 Inspect payment, booking, and invoice details.
+- 📊 Monitor successful, pending, and failed payments.
 
-## 📝 Booking Information
+## 🛠️ Tech Stack
 
-A booking can contain the following information, depending on the fields implemented in the project:
+| Technology             | Purpose                          |
+| ---------------------- | -------------------------------- |
+| ⚛️ React               | Frontend development             |
+| ⚡ Vite                 | Frontend build tool              |
+| 🧭 React Router        | Navigation and routing           |
+| 🟢 Node.js             | Backend development              |
+| 🔗 Node.js HTTP Server | API handling                     |
+| 🗄️ SQLite             | Database management              |
+| 🔐 Bearer Token        | Authentication                   |
+| 🛡️ Role-Based Access  | Customer and Admin authorization |
 
-- **Booking ID** – Unique booking identifier.
-- **User ID** – Customer associated with the booking.
-- **Destination** – Selected travel destination or service.
-- **Travel Dates** – Planned travel dates.
-- **Travellers** – Number of people travelling.
-- **Price** – Total booking amount.
-- **Booking Status** – Current reservation status.
-- **Timestamps** – Booking creation and update dates.
+## 🏗️ Application Architecture
 
-## 🛠️ Technology Stack
-
-Update this section to match the actual technologies used in your project.
-
-- Frontend: React.js
-- Backend: Node.js and Express.js
-- Database: MongoDB
-- API: REST API
-- Version Control: Git and GitHub
-
-## 📁 Module Structure
-
-Example structure — replace with the actual locations in your repository.
+TravelEase follows a structured application architecture with separate frontend, backend, database, and authentication responsibilities.
 
 ```text
-Bookings/
-│
-├── models/
-│   └── Booking.js
-│
-├── controllers/
-│   └── bookingController.js
-│
-├── routes/
-│   └── bookingRoutes.js
-│
-├── components/
-│   ├── BookingForm.jsx
-│   ├── BookingList.jsx
-│   └── BookingDetails.jsx
-│
-└── README.md
+                TRAVELEASE
+                    |
+          ---------------------
+          |                   |
+     CUSTOMER PORTAL      ADMIN PORTAL
+          |                   |
+     React + Vite         React + Vite
+          |                   |
+          ------- API --------
+                    |
+              Node.js Server
+                    |
+              Controllers
+                    |
+                SQLite DB
+                    |
+          Authentication & Roles
 ```
 
-## ⚙️ Setup and Installation
+## 📂 Project Modules
 
-**1. Clone the repository**
+| Module              | Description                          |
+| ------------------- | ------------------------------------ |
+| Authentication      | Secure login and role-based access   |
+| Destination         | Explore travel destinations          |
+| Tour Packages       | Browse available travel packages     |
+| Booking             | Create and manage travel bookings    |
+| Payment             | Process sandbox payment transactions |
+| Invoice             | Generate and download PDF invoices   |
+| Customer Management | Manage customer information          |
+| Admin Dashboard     | Centralized application management   |
+
+## 🚀 Getting Started
+
+Follow these steps to run TravelEase locally.
+
+### 1. Prerequisites
+
+Make sure you have installed:
+
+- [Node.js](https://nodejs.org/) – Version 22.5 or newer
+- npm
+- Git
+
+**Note:** Node.js 22.5+ is required because the backend uses the built-in `node:sqlite` module.
+
+### 2. Clone the Repository
 
 ```bash
-git clone <repository-url>
+git clone https://github.com/MCA-Commits/Travelease.git
 ```
 
-**2. Navigate to the project folder**
+### 3. Navigate to the Project Folder
 
 ```bash
 cd Travelease
 ```
 
-**3. Install dependencies**
+### 4. Install Dependencies
+
+Install the frontend and backend dependencies using the package files available in their respective directories.
 
 ```bash
 npm install
 ```
 
-Install frontend and backend dependencies separately if the project uses separate package files.
+If your frontend and backend have separate `package.json` files, run `npm install` inside each directory.
 
-**4. Configure environment variables**
+### 5. Configure Environment Variables
 
-Create the required `.env` file using the variable names expected by the project.
+Create the required `.env` file based on the project's environment configuration.
 
-**5. Start the application**
+Add the necessary authentication and server configuration values.
 
-Use the development commands documented in the project's `package.json`.
+Never upload secret keys or sensitive credentials to GitHub.
 
-## 🔌 API Endpoints
+### 6. Run the Application
 
-The following are example endpoints. Replace them with the actual routes implemented in your backend.
+Start the backend and frontend using the scripts defined in their respective `package.json` files.
 
-| Method | Endpoint | Description |
-|---|---|---|
-| `GET` | `/api/bookings` | Retrieve bookings |
-| `GET` | `/api/bookings/:id` | Retrieve a booking by ID |
-| `POST` | `/api/bookings` | Create a booking |
-| `PUT` | `/api/bookings/:id` | Update a booking |
-| `DELETE` | `/api/bookings/:id` | Cancel or delete a booking |
+Open the local Vite development URL displayed in your terminal to access TravelEase.
 
-## 🛡️ Validation and Error Handling
+## 🔐 Security Features
 
-The module should validate:
+- Bearer-token-based authentication.
+- Customer and Admin role-based authorization.
+- Customers can access only their own bookings, payments, and invoices.
+- Server-side payment amount validation.
+- Payment verification before confirming transactions.
+- No storage of card numbers or CVV details.
+- Duplicate payment prevention.
 
-- Required booking information.
-- Valid travel dates.
-- Number of travellers.
-- Booking availability.
-- Customer authorization.
-- Booking status before updates or cancellation.
+## 💳 Payment & Invoice Management
 
-Errors should be handled with appropriate messages and HTTP status codes according to the implemented API.
+TravelEase includes a dedicated payment and invoice management module.
 
-## 📂 Related Files
+**Payment Features**
 
-Update these paths to match your actual project:
+- Sandbox payment checkout.
+- Transaction status tracking.
+- Payment confirmation.
+- Secure payment verification.
 
-| Component | File |
-|---|---|
-| Booking Routes | `bookingRoutes.js` |
-| Booking Controller | `bookingController.js` |
-| Booking Model | `Booking.js` |
-| Booking Form | `BookingForm.jsx` |
-| Booking List | `BookingList.jsx` |
-| Booking Details | `BookingDetails.jsx` |
+**Invoice Features**
 
-## 🔗 Module Integration
+- Automatic invoice generation after successful payment.
+- Unique invoice numbers.
+- Booking and customer details.
+- PDF invoice downloads.
+- Previous invoice history.
 
-The Bookings Module works alongside other TravelEase modules:
+*Note: Sandbox payments are for testing purposes and do not represent actual financial transactions.*
 
-- **Authentication:** Identifies the logged-in customer.
-- **Travel Packages:** Provides the travel options available for booking.
-- **Customer Dashboard:** Displays customer booking information.
-- **Payment Module:** Handles payment for eligible bookings.
-- **Invoice Module:** Provides invoices for successfully paid bookings.
+## 🎯 Project Objectives
 
-## 🚀 Future Enhancements
+- Simplify the travel booking process.
+- Provide a user-friendly travel management experience.
+- Improve booking and payment transparency.
+- Automate invoice generation.
+- Provide efficient administrative management.
+- Maintain secure access to customer and transaction information.
 
-- Improved booking search and filtering.
-- Booking confirmation notifications.
-- Enhanced booking history.
-- Integration with payment and invoice modules.
+## 🔮 Future Enhancements
+
+- Integration with a live payment gateway.
+- Email notifications for booking and payment confirmation.
+- Advanced travel recommendations.
+- Booking analytics and reporting.
+- Mobile-friendly enhancements.
+
+## 👩‍💻 Contributors
+
+**Developed as an MCA project.**
+
+TravelEase – Making Travel Booking Easier! ✈️
 
 ---
 
-<p align="center">
-  <strong>TravelEase – Making Every Journey Easier! 🌍</strong>
-  <br/>
-  <sub>Bookings Module | TravelEase Project</sub>
-</p>
+\<p align="center">
+&#x20; ⭐ If you find this project interesting, consider giving it a star!
+&#x20; \<br/>
+&#x20; \<strong>TravelEase – Explore More. Travel Better.\</strong>
+\</p>
+
