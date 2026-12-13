@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   CalendarCheck2,
+  CreditCard,
   ExternalLink,
   LayoutDashboard,
   LogOut,
@@ -20,6 +21,7 @@ const ADMIN_NAV_ITEMS = [
   { to: '/admin/packages', label: 'Tour Packages', icon: Package },
   { to: '/admin/customers', label: 'Customers', icon: Users },
   { to: '/admin/bookings', label: 'Bookings', icon: CalendarCheck2 },
+  { to: '/admin/payments', label: 'Payments', icon: CreditCard },
 ];
 
 const ROUTE_TITLES = {
@@ -27,6 +29,7 @@ const ROUTE_TITLES = {
   '/admin/packages': { title: 'Tour Package Management', subtitle: 'Create, update, and manage available tour packages' },
   '/admin/customers': { title: 'Customer Management', subtitle: 'Directory of registered travellers & booking histories' },
   '/admin/bookings': { title: 'Booking Management', subtitle: 'Review reservations and update booking statuses' },
+  '/admin/payments': { title: 'Payment Management', subtitle: 'Monitor transactions, booking payments & generated invoices' },
 };
 
 export default function AdminLayout() {

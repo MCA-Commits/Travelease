@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { Calendar, Mail, MapPin, Phone, Users, X } from 'lucide-react';
-import { StatusBadge } from './AdminUI';
+import { PaymentStatusBadge, StatusBadge } from './AdminUI';
 
 const STATUS_OPTIONS = ['Pending', 'Confirmed', 'Completed', 'Cancelled'];
 
@@ -160,6 +160,13 @@ export default function BookingDetailsModal({
               <span className="admin-detail-value" style={{ fontSize: '1.15rem', color: 'var(--primary-red)' }}>
                 ${Number(booking.totalPrice).toLocaleString('en-US')}
               </span>
+            </div>
+
+            <div className="admin-detail-box">
+              <span className="admin-detail-label">Payment Status</span>
+              <div style={{ marginTop: 2 }}>
+                <PaymentStatusBadge status={booking.paymentStatus} />
+              </div>
             </div>
           </div>
 

@@ -69,6 +69,13 @@ export default function AdminDashboardPage() {
     cancelledBookings: 0,
     totalRevenue: 0,
   };
+  const paymentStats = data?.paymentStats || {
+    totalPayments: 0,
+    successfulPayments: 0,
+    pendingPayments: 0,
+    failedPayments: 0,
+    collectedRevenue: 0,
+  };
   const recentBookings = data?.recentBookings || [];
 
   return (
@@ -213,6 +220,18 @@ export default function AdminDashboardPage() {
               <div>
                 <div className="admin-table-primary">Booking Pipeline</div>
                 <div className="admin-table-sub">Filter &amp; update Pending/Confirmed/Cancelled</div>
+              </div>
+              <ArrowRight size={18} color="#E50914" />
+            </Link>
+
+            <Link to="/admin/payments" className="admin-quick-card">
+              <div>
+                <div className="admin-table-primary">Payment &amp; Invoice Monitoring</div>
+                <div className="admin-table-sub">
+                  ${Number(paymentStats.collectedRevenue || 0).toLocaleString('en-US')} collected ·{' '}
+                  {paymentStats.successfulPayments} paid · {paymentStats.pendingPayments} pending ·{' '}
+                  {paymentStats.failedPayments} failed
+                </div>
               </div>
               <ArrowRight size={18} color="#E50914" />
             </Link>

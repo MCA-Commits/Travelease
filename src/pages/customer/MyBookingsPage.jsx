@@ -3,21 +3,26 @@ import { Link, useSearchParams } from 'react-router-dom';
 import {
   CalendarCheck2,
   Compass,
+  CreditCard,
   Download,
   Eye,
+  FileText,
   Printer,
   RefreshCw,
   RotateCcw,
   Search,
 } from 'lucide-react';
 import { customerService } from '../../services/customerService';
+import { paymentService } from '../../services/paymentService';
 import {
   AdminEmptyState,
   AdminFeedback,
   AdminLoadingState,
+  PaymentStatusBadge,
   StatusBadge,
 } from '../../components/admin/AdminUI';
 import BookingTicketModal, { TicketSheet } from '../../components/customer/BookingTicketModal';
+import InvoiceSheetModal from '../../components/customer/InvoiceSheetModal';
 import { downloadTicketPdf } from '../../utils/ticketPdf';
 
 const STATUS_FILTERS = ['All', 'Confirmed', 'Pending', 'Completed', 'Cancelled'];
@@ -59,6 +64,7 @@ export default function MyBookingsPage() {
   const [feedback, setFeedback] = useState(null);
   const [selectedBooking, setSelectedBooking] = useState(null);
   const [printBooking, setPrintBooking] = useState(null);
+  const [selectedInvoice, setSelectedInvoice] = useState(null);
 
   const loadBookings = useCallback(async (filters) => {
     setLoading(true);
@@ -127,6 +133,18 @@ export default function MyBookingsPage() {
       }
     } catch {
       // Keep already-loaded booking object if detail refresh fails
+    }
+  };
+
+  const handleViewInvoice = async (booking) => {
+    try {
+      const targetId = booking.invoiceId || booking.id;
+      const res = await paymentService.getInvoiceDetails(targetId);
+      if (res?.invoice) {
+        setSelectedInvoice(res.invoice);
+      }
+    } catch (err) {
+      setFeedback({ type: 'error', text: err.message || 'Unable to load invoice for this booking.' });
     }
   };
 
@@ -292,132 +310,186 @@ export default function MyBookingsPage() {
                     <th>Travel Date</th>
                     <th>Amount</th>
                     <th>Status</th>
+                    <th>Payment</th>
                     <th>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {bookings.map((booking) => (
-                    <tr key={booking.id}>
-                      <td>
-                        <span className="admin-table-primary" style={{ color: 'var(--primary-red)' }}>
-                          {booking.bookingReference}
-                        </span>
-                        <div className="admin-table-sub">Booked {formatDate(booking.createdAt)}</div>
-                      </td>
-                      <td>
-                        <div className="admin-table-primary">{booking.packageName}</div>
-                        <div className="admin-table-sub">
-                          {booking.destination}
-                          {booking.packageDuration ? ` · ${booking.packageDuration}` : ''} ·{' '}
-                          {booking.travellers}{' '}
-                          {booking.travellers === 1 ? 'traveller' : 'travellers'}
-                        </div>
-                      </td>
-                      <td>{formatDate(booking.travelDate)}</td>
-                      <td className="admin-table-primary">
-                        ${Number(booking.totalPrice).toLocaleString('en-US')}
-                      </td>
-                      <td>
-                        <StatusBadge status={booking.status} />
-                      </td>
-                      <td>
-                        <div className="customer-booking-actions">
-                          <button
-                            type="button"
-                            className="admin-btn-sm"
-                            onClick={() => handleViewBooking(booking)}
-                          >
-                            <Eye size={14} /> Details
-                          </button>
-                          <button
-                            type="button"
-                            className="admin-btn-sm"
-                            onClick={() => downloadTicketPdf(booking)}
-                            title="Download PDF Ticket"
-                          >
-                            <Download size={14} /> PDF
-                          </button>
-                          <button
-                            type="button"
-                            className="admin-btn-sm"
-                            onClick={() => setPrintBooking(booking)}
-                            title="Print Ticket"
-                          >
-                            <Printer size={14} /> Print
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
+                  {bookings.map((booking) => {
+                    const needsPayment =
+                      booking.status !== 'Cancelled' && booking.paymentStatus !== 'Paid';
+                    return (
+                      <tr key={booking.id}>
+                        <td>
+                          <span className="admin-table-primary" style={{ color: 'var(--primary-red)' }}>
+                            {booking.bookingReference}
+                          </span>
+                          <div className="admin-table-sub">Booked {formatDate(booking.createdAt)}</div>
+                        </td>
+                        <td>
+                          <div className="admin-table-primary">{booking.packageName}</div>
+                          <div className="admin-table-sub">
+                            {booking.destination}
+                            {booking.packageDuration ? ` · ${booking.packageDuration}` : ''} ·{' '}
+                            {booking.travellers}{' '}
+                            {booking.travellers === 1 ? 'traveller' : 'travellers'}
+                          </div>
+                        </td>
+                        <td>{formatDate(booking.travelDate)}</td>
+                        <td className="admin-table-primary">
+                          ${Number(booking.totalPrice).toLocaleString('en-US')}
+                        </td>
+                        <td>
+                          <StatusBadge status={booking.status} />
+                        </td>
+                        <td>
+                          <PaymentStatusBadge status={booking.paymentStatus} />
+                        </td>
+                        <td>
+                          <div className="customer-booking-actions">
+                            {needsPayment && (
+                              <Link
+                                to={`/payment/${booking.id}`}
+                                state={{ booking }}
+                                className="admin-btn-sm"
+                                style={{ borderColor: 'var(--border-red)' }}
+                              >
+                                <CreditCard size={14} /> Pay Now
+                              </Link>
+                            )}
+                            {booking.paymentStatus === 'Paid' && (
+                              <button
+                                type="button"
+                                className="admin-btn-sm"
+                                onClick={() => handleViewInvoice(booking)}
+                                title="View Invoice"
+                              >
+                                <FileText size={14} /> Invoice
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              className="admin-btn-sm"
+                              onClick={() => handleViewBooking(booking)}
+                            >
+                              <Eye size={14} /> Details
+                            </button>
+                            <button
+                              type="button"
+                              className="admin-btn-sm"
+                              onClick={() => downloadTicketPdf(booking)}
+                              title="Download PDF Ticket"
+                            >
+                              <Download size={14} /> PDF
+                            </button>
+                            <button
+                              type="button"
+                              className="admin-btn-sm"
+                              onClick={() => setPrintBooking(booking)}
+                              title="Print Ticket"
+                            >
+                              <Printer size={14} /> Print
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
 
             <div className="customer-mobile-bookings">
-              {bookings.map((booking) => (
-                <article key={booking.id} className="customer-booking-card">
-                  <div className="customer-booking-card-top">
-                    <div>
-                      <div className="admin-table-primary" style={{ color: 'var(--primary-red)' }}>
-                        {booking.bookingReference}
+              {bookings.map((booking) => {
+                const needsPayment =
+                  booking.status !== 'Cancelled' && booking.paymentStatus !== 'Paid';
+                return (
+                  <article key={booking.id} className="customer-booking-card">
+                    <div className="customer-booking-card-top">
+                      <div>
+                        <div className="admin-table-primary" style={{ color: 'var(--primary-red)' }}>
+                          {booking.bookingReference}
+                        </div>
+                        <div className="admin-table-primary">{booking.packageName}</div>
+                        <div className="admin-table-sub">
+                          {booking.destination} · {booking.travellers}{' '}
+                          {booking.travellers === 1 ? 'traveller' : 'travellers'}
+                        </div>
                       </div>
-                      <div className="admin-table-primary">{booking.packageName}</div>
-                      <div className="admin-table-sub">
-                        {booking.destination} · {booking.travellers}{' '}
-                        {booking.travellers === 1 ? 'traveller' : 'travellers'}
+                      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
+                        <StatusBadge status={booking.status} />
+                        <PaymentStatusBadge status={booking.paymentStatus} />
                       </div>
                     </div>
-                    <StatusBadge status={booking.status} />
-                  </div>
 
-                  <div className="customer-booking-card-grid">
-                    <div>
-                      <span className="admin-detail-label">Travel Date</span>
-                      <span className="admin-detail-value">{formatDate(booking.travelDate)}</span>
+                    <div className="customer-booking-card-grid">
+                      <div>
+                        <span className="admin-detail-label">Travel Date</span>
+                        <span className="admin-detail-value">{formatDate(booking.travelDate)}</span>
+                      </div>
+                      <div>
+                        <span className="admin-detail-label">Booked On</span>
+                        <span className="admin-detail-value">{formatDate(booking.createdAt)}</span>
+                      </div>
+                      <div>
+                        <span className="admin-detail-label">Amount</span>
+                        <span className="admin-detail-value" style={{ color: 'var(--primary-red)' }}>
+                          ${Number(booking.totalPrice).toLocaleString('en-US')}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="admin-detail-label">Duration</span>
+                        <span className="admin-detail-value">
+                          {booking.packageDuration || 'Curated Package'}
+                        </span>
+                      </div>
                     </div>
-                    <div>
-                      <span className="admin-detail-label">Booked On</span>
-                      <span className="admin-detail-value">{formatDate(booking.createdAt)}</span>
-                    </div>
-                    <div>
-                      <span className="admin-detail-label">Amount</span>
-                      <span className="admin-detail-value" style={{ color: 'var(--primary-red)' }}>
-                        ${Number(booking.totalPrice).toLocaleString('en-US')}
-                      </span>
-                    </div>
-                    <div>
-                      <span className="admin-detail-label">Duration</span>
-                      <span className="admin-detail-value">
-                        {booking.packageDuration || 'Curated Package'}
-                      </span>
-                    </div>
-                  </div>
 
-                  <div className="customer-booking-card-actions">
-                    <button
-                      type="button"
-                      className="admin-btn-sm"
-                      onClick={() => handleViewBooking(booking)}
-                    >
-                      <Eye size={14} /> Details
-                    </button>
-                    <button
-                      type="button"
-                      className="admin-btn-sm"
-                      onClick={() => downloadTicketPdf(booking)}
-                    >
-                      <Download size={14} /> Download PDF
-                    </button>
-                    <button
-                      type="button"
-                      className="admin-btn-sm"
-                      onClick={() => setPrintBooking(booking)}
-                    >
-                      <Printer size={14} /> Print Ticket
-                    </button>
-                  </div>
-                </article>
-              ))}
+                    <div className="customer-booking-card-actions">
+                      {needsPayment && (
+                        <Link
+                          to={`/payment/${booking.id}`}
+                          state={{ booking }}
+                          className="admin-btn-sm"
+                          style={{ borderColor: 'var(--border-red)' }}
+                        >
+                          <CreditCard size={14} /> Pay Now
+                        </Link>
+                      )}
+                      {booking.paymentStatus === 'Paid' && (
+                        <button
+                          type="button"
+                          className="admin-btn-sm"
+                          onClick={() => handleViewInvoice(booking)}
+                        >
+                          <FileText size={14} /> View Invoice
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className="admin-btn-sm"
+                        onClick={() => handleViewBooking(booking)}
+                      >
+                        <Eye size={14} /> Details
+                      </button>
+                      <button
+                        type="button"
+                        className="admin-btn-sm"
+                        onClick={() => downloadTicketPdf(booking)}
+                      >
+                        <Download size={14} /> Download PDF
+                      </button>
+                      <button
+                        type="button"
+                        className="admin-btn-sm"
+                        onClick={() => setPrintBooking(booking)}
+                      >
+                        <Printer size={14} /> Print Ticket
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
             </div>
           </>
         )}
@@ -428,7 +500,12 @@ export default function MyBookingsPage() {
         onClose={() => setSelectedBooking(null)}
       />
 
-      {printBooking && !selectedBooking && (
+      <InvoiceSheetModal
+        invoice={selectedInvoice}
+        onClose={() => setSelectedInvoice(null)}
+      />
+
+      {printBooking && !selectedBooking && !selectedInvoice && (
         <div className="print-only-sheet" aria-hidden="true">
           <TicketSheet booking={printBooking} />
         </div>

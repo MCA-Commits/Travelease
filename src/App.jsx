@@ -18,11 +18,15 @@ import AdminDashboardPage from './pages/admin/AdminDashboardPage'
 import AdminPackagesPage from './pages/admin/AdminPackagesPage'
 import AdminCustomersPage from './pages/admin/AdminCustomersPage'
 import AdminBookingsPage from './pages/admin/AdminBookingsPage'
+import AdminPaymentsPage from './pages/admin/AdminPaymentsPage'
 import CustomerRoute from './components/customer/CustomerRoute'
 import CustomerLayout from './components/customer/CustomerLayout'
 import CustomerDashboardPage from './pages/customer/CustomerDashboardPage'
 import MyBookingsPage from './pages/customer/MyBookingsPage'
 import ProfilePage from './pages/customer/ProfilePage'
+import PaymentPage from './pages/customer/PaymentPage'
+import PaymentConfirmationPage from './pages/customer/PaymentConfirmationPage'
+import InvoicesPage from './pages/customer/InvoicesPage'
 
 function ScrollToTop() {
   const { pathname } = useLocation()
@@ -40,6 +44,8 @@ function AppRoutes() {
   const isCustomerPortalRoute =
     location.pathname.startsWith('/dashboard') ||
     location.pathname.startsWith('/my-bookings') ||
+    location.pathname.startsWith('/invoices') ||
+    location.pathname.startsWith('/payment') ||
     location.pathname.startsWith('/profile')
 
   const transitionKey = isAdminRoute
@@ -74,6 +80,10 @@ function AppRoutes() {
             >
               <Route path="/dashboard" element={<CustomerDashboardPage />} />
               <Route path="/my-bookings" element={<MyBookingsPage />} />
+              <Route path="/invoices" element={<InvoicesPage />} />
+              <Route path="/payment" element={<PaymentPage />} />
+              <Route path="/payment/:bookingId" element={<PaymentPage />} />
+              <Route path="/payment-confirmation/:paymentId" element={<PaymentConfirmationPage />} />
               <Route path="/profile" element={<ProfilePage />} />
             </Route>
             <Route
@@ -88,6 +98,7 @@ function AppRoutes() {
               <Route path="packages" element={<AdminPackagesPage />} />
               <Route path="customers" element={<AdminCustomersPage />} />
               <Route path="bookings" element={<AdminBookingsPage />} />
+              <Route path="payments" element={<AdminPaymentsPage />} />
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

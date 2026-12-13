@@ -1,8 +1,11 @@
 import { useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Calendar,
   CheckCircle2,
+  CreditCard,
   Download,
+  FileText,
   Mail,
   MapPin,
   Phone,
@@ -12,7 +15,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { StatusBadge } from '../admin/AdminUI';
+import { PaymentStatusBadge, StatusBadge } from '../admin/AdminUI';
 import { downloadTicketPdf } from '../../utils/ticketPdf';
 
 function formatDate(value) {
@@ -49,8 +52,9 @@ export function TicketSheet({ booking }) {
         <div className="ticket-ref-block">
           <span className="ticket-ref-label">Booking ID</span>
           <div className="ticket-ref-code">{booking.bookingReference}</div>
-          <div style={{ marginTop: 6 }}>
+          <div style={{ marginTop: 6, display: 'flex', gap: 6, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
             <StatusBadge status={booking.status} />
+            <PaymentStatusBadge status={booking.paymentStatus} />
           </div>
         </div>
       </div>
@@ -184,6 +188,21 @@ export default function BookingTicketModal({ booking, onClose }) {
 
         <div className="admin-modal-foot no-print" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
           <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap' }}>
+            {booking.status !== 'Cancelled' && booking.paymentStatus !== 'Paid' && (
+              <Link
+                to={`/payment/${booking.id}`}
+                state={{ booking }}
+                className="admin-btn-primary"
+                onClick={onClose}
+              >
+                <CreditCard size={15} /> Pay Now
+              </Link>
+            )}
+            {booking.paymentStatus === 'Paid' && (
+              <Link to="/invoices" className="admin-btn-ghost" onClick={onClose}>
+                <FileText size={15} /> View Invoices
+              </Link>
+            )}
             <button
               type="button"
               className="admin-btn-primary"

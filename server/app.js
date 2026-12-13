@@ -1,6 +1,8 @@
 import crypto from 'node:crypto';
 import { getDb, formatUser, formatPackage, formatBooking } from './db.js';
 import { hashPassword, verifyPassword, createToken, verifyToken } from './auth.js';
+import { handlePaymentRoutes } from './routes/paymentRoutes.js';
+import { paymentModel } from './models/paymentModel.js';
 
 const VALID_BOOKING_STATUSES = ['Pending', 'Confirmed', 'Completed', 'Cancelled'];
 
@@ -25,9 +27,12 @@ function getCustomerBookingsRows(db, user) {
               p.duration AS package_duration,
               p.location AS package_location,
               p.image AS package_image,
-              p.inclusions AS package_inclusions
+              p.inclusions AS package_inclusions,
+              inv.id AS invoice_id,
+              inv.invoice_number AS invoice_number
        FROM bookings b
        LEFT JOIN packages p ON b.package_id = p.id
+       LEFT JOIN invoices inv ON inv.booking_id = b.id
        WHERE b.user_id = ? OR (b.user_id IS NULL AND LOWER(b.customer_email) = LOWER(?))
        ORDER BY b.created_at DESC`
     )
@@ -184,6 +189,17 @@ export async function handleApiRequest(req, res) {
     if (method === 'GET' && pathname === '/api/health') {
       return sendJson(res, 200, { ok: true, service: 'travelease-api' });
     }
+
+    const handledByPaymentModule = await handlePaymentRoutes({
+      req,
+      res,
+      pathname,
+      method,
+      url,
+      db,
+      helpers: { sendJson, readJsonBody, getAuthUser },
+    });
+    if (handledByPaymentModule) return;
 
     // ---------------- AUTH ----------------
     if (method === 'POST' && pathname === '/api/auth/register') {
@@ -419,6 +435,10 @@ export async function handleApiRequest(req, res) {
         const totalSpent = allBookings
           .filter((b) => b.status !== 'Cancelled')
           .reduce((sum, b) => sum + b.totalPrice, 0);
+        const invoiceCount = paymentModel.findInvoicesByUser(db, authUser).length;
+        const unpaidBookings = allBookings.filter(
+          (b) => b.status !== 'Cancelled' && b.paymentStatus !== 'Paid'
+        ).length;
 
         return sendJson(res, 200, {
           stats: {
@@ -429,6 +449,8 @@ export async function handleApiRequest(req, res) {
             pendingBookings,
             confirmedBookings,
             totalSpent,
+            invoiceCount,
+            unpaidBookings,
           },
           recentBookings: allBookings.slice(0, 5),
         });
@@ -484,9 +506,12 @@ export async function handleApiRequest(req, res) {
                     p.duration AS package_duration,
                     p.location AS package_location,
                     p.image AS package_image,
-                    p.inclusions AS package_inclusions
+                    p.inclusions AS package_inclusions,
+                    inv.id AS invoice_id,
+                    inv.invoice_number AS invoice_number
              FROM bookings b
              LEFT JOIN packages p ON b.package_id = p.id
+             LEFT JOIN invoices inv ON inv.booking_id = b.id
              WHERE b.id = ? OR b.booking_reference = ?`
           )
           .get(bookingId, bookingId);
@@ -597,6 +622,7 @@ export async function handleApiRequest(req, res) {
         const recentRows = db
           .prepare('SELECT * FROM bookings ORDER BY created_at DESC LIMIT 8')
           .all();
+        const paymentStats = paymentModel.getAdminPaymentStats(db);
 
         return sendJson(res, 200, {
           stats: {
@@ -608,6 +634,7 @@ export async function handleApiRequest(req, res) {
             cancelledBookings,
             totalRevenue: Number(totalRevenueRow.revenue || 0),
           },
+          paymentStats,
           recentBookings: recentRows.map(formatBooking),
         });
       }
@@ -809,7 +836,14 @@ export async function handleApiRequest(req, res) {
         const status = (url.searchParams.get('status') || 'All').trim();
         const search = (url.searchParams.get('search') || '').trim().toLowerCase();
 
-        const rows = db.prepare('SELECT * FROM bookings ORDER BY created_at DESC').all();
+        const rows = db
+          .prepare(
+            `SELECT b.*, inv.id AS invoice_id, inv.invoice_number AS invoice_number
+             FROM bookings b
+             LEFT JOIN invoices inv ON inv.booking_id = b.id
+             ORDER BY b.created_at DESC`
+          )
+          .all();
         const formatted = rows.map(formatBooking).filter((b) => {
           const matchesStatus = status === 'All' || b.status === status;
           if (!matchesStatus) return false;

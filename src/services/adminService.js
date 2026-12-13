@@ -48,4 +48,18 @@ export const adminService = {
       method: 'PATCH',
       body: { status },
     }),
+
+  getPayments: ({ status = 'All', search = '' } = {}) => {
+    const params = new URLSearchParams();
+    if (status && status !== 'All') params.set('status', status);
+    if (search.trim()) params.set('search', search.trim());
+    const qs = params.toString();
+    return apiRequest(`/admin/payments${qs ? `?${qs}` : ''}`);
+  },
+
+  getPaymentDetails: (id) =>
+    apiRequest(`/admin/payments/${encodeURIComponent(id)}`),
+
+  getInvoiceDetails: (id) =>
+    apiRequest(`/admin/invoices/${encodeURIComponent(id)}`),
 };
