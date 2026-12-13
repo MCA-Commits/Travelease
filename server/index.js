@@ -5,7 +5,7 @@ import { getDb } from './db.js';
 const PORT = Number(process.env.PORT || 5000);
 
 // Initialize SQLite database and seed initial data on startup
-getDb();
+await getDb();
 
 const server = http.createServer((req, res) => {
   if (req.url && req.url.startsWith('/api')) {

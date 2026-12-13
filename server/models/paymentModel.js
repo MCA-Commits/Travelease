@@ -28,7 +28,7 @@ export function formatPayment(row) {
     invoiceId: row.invoice_id || null,
     invoiceNumber: row.invoice_number || null,
     createdAt: row.created_at,
-    updatedAt: row.updated_at,
+    updatedAt: row.updated_at
   };
 }
 
@@ -55,48 +55,48 @@ export function formatInvoice(row) {
     paymentStatus: row.payment_status,
     paymentDate: row.payment_date,
     issuedAt: row.issued_at,
-    createdAt: row.created_at,
+    createdAt: row.created_at
   };
 }
 
 export const paymentModel = {
-  findBookingByIdOrRef(db, idOrRef) {
-    return db
-      .prepare(
-        `SELECT b.*,
+  async findBookingByIdOrRef(db, idOrRef) {
+    return await db.
+    prepare(
+      `SELECT b.*,
                 p.duration AS package_duration,
                 p.location AS package_location,
                 p.image AS package_image
          FROM bookings b
          LEFT JOIN packages p ON b.package_id = p.id
          WHERE b.id = ? OR b.booking_reference = ?`
-      )
-      .get(idOrRef, idOrRef);
+    ).
+    get(idOrRef, idOrRef);
   },
 
-  attachBookingUserIfMissing(db, bookingId, userId) {
-    db.prepare('UPDATE bookings SET user_id = ? WHERE id = ? AND user_id IS NULL').run(
+  async attachBookingUserIfMissing(db, bookingId, userId) {
+    await db.prepare('UPDATE bookings SET user_id = ? WHERE id = ? AND user_id IS NULL').run(
       userId,
       bookingId
     );
   },
 
-  findSuccessfulPaymentForBooking(db, bookingId) {
-    return db
-      .prepare("SELECT * FROM payments WHERE booking_id = ? AND status = 'Success' LIMIT 1")
-      .get(bookingId);
+  async findSuccessfulPaymentForBooking(db, bookingId) {
+    return await db.
+    prepare("SELECT * FROM payments WHERE booking_id = ? AND status = 'Success' LIMIT 1").
+    get(bookingId);
   },
 
-  findPaymentByOrderId(db, gatewayOrderId) {
-    return db
-      .prepare('SELECT * FROM payments WHERE gateway_order_id = ?')
-      .get(gatewayOrderId);
+  async findPaymentByOrderId(db, gatewayOrderId) {
+    return await db.
+    prepare('SELECT * FROM payments WHERE gateway_order_id = ?').
+    get(gatewayOrderId);
   },
 
-  findPaymentById(db, id) {
-    return db
-      .prepare(
-        `SELECT pay.*,
+  async findPaymentById(db, id) {
+    return await db.
+    prepare(
+      `SELECT pay.*,
                 b.booking_reference,
                 b.destination,
                 b.package_name,
@@ -109,14 +109,14 @@ export const paymentModel = {
          LEFT JOIN bookings b ON pay.booking_id = b.id
          LEFT JOIN invoices inv ON inv.payment_id = pay.id
          WHERE pay.id = ? OR pay.transaction_id = ?`
-      )
-      .get(id, id);
+    ).
+    get(id, id);
   },
 
-  findPaymentsByUser(db, user) {
-    return db
-      .prepare(
-        `SELECT pay.*,
+  async findPaymentsByUser(db, user) {
+    return await db.
+    prepare(
+      `SELECT pay.*,
                 b.booking_reference,
                 b.destination,
                 b.package_name,
@@ -130,14 +130,14 @@ export const paymentModel = {
          LEFT JOIN invoices inv ON inv.payment_id = pay.id
          WHERE pay.user_id = ? OR (pay.user_id IS NULL AND LOWER(pay.customer_email) = LOWER(?))
          ORDER BY pay.created_at DESC`
-      )
-      .all(user.id, user.email);
+    ).
+    all(user.id, user.email);
   },
 
-  findAllPayments(db, { status = 'All', search = '' } = {}) {
-    const rows = db
-      .prepare(
-        `SELECT pay.*,
+  async findAllPayments(db, { status = 'All', search = '' } = {}) {
+    const rows = await db.
+    prepare(
+      `SELECT pay.*,
                 b.booking_reference,
                 b.destination,
                 b.package_name,
@@ -150,8 +150,8 @@ export const paymentModel = {
          LEFT JOIN bookings b ON pay.booking_id = b.id
          LEFT JOIN invoices inv ON inv.payment_id = pay.id
          ORDER BY pay.created_at DESC`
-      )
-      .all();
+    ).
+    all();
 
     const normalizedSearch = String(search || '').trim().toLowerCase();
     return rows.filter((row) => {
@@ -160,45 +160,45 @@ export const paymentModel = {
       }
       if (!normalizedSearch) return true;
       const haystack = [
-        row.customer_name,
-        row.customer_email,
-        row.booking_reference,
-        row.booking_id,
-        row.transaction_id,
-        row.invoice_number,
-        row.destination,
-      ]
-        .filter(Boolean)
-        .join(' ')
-        .toLowerCase();
+      row.customer_name,
+      row.customer_email,
+      row.booking_reference,
+      row.booking_id,
+      row.transaction_id,
+      row.invoice_number,
+      row.destination].
+
+      filter(Boolean).
+      join(' ').
+      toLowerCase();
       return haystack.includes(normalizedSearch);
     });
   },
 
-  getAdminPaymentStats(db) {
-    const row = db
-      .prepare(
-        `SELECT
+  async getAdminPaymentStats(db) {
+    const row = await db.
+    prepare(
+      `SELECT
            COUNT(*) AS total_payments,
            SUM(CASE WHEN status = 'Success' THEN 1 ELSE 0 END) AS successful_payments,
            SUM(CASE WHEN status = 'Pending' THEN 1 ELSE 0 END) AS pending_payments,
            SUM(CASE WHEN status = 'Failed' THEN 1 ELSE 0 END) AS failed_payments,
            COALESCE(SUM(CASE WHEN status = 'Success' THEN amount ELSE 0 END), 0) AS collected_revenue
          FROM payments`
-      )
-      .get();
+    ).
+    get();
 
     return {
       totalPayments: Number(row?.total_payments || 0),
       successfulPayments: Number(row?.successful_payments || 0),
       pendingPayments: Number(row?.pending_payments || 0),
       failedPayments: Number(row?.failed_payments || 0),
-      collectedRevenue: Number(row?.collected_revenue || 0),
+      collectedRevenue: Number(row?.collected_revenue || 0)
     };
   },
 
-  createInitiatedPayment(db, payload) {
-    db.prepare(
+  async createInitiatedPayment(db, payload) {
+    await db.prepare(
       `INSERT INTO payments (
         id, transaction_id, gateway_order_id, gateway_payment_id, booking_id, user_id,
         customer_name, customer_email, amount, currency, payment_method, payment_channel_label,
@@ -221,7 +221,7 @@ export const paymentModel = {
       payload.now
     );
 
-    db.prepare('UPDATE bookings SET payment_status = ?, updated_at = ? WHERE id = ?').run(
+    await db.prepare('UPDATE bookings SET payment_status = ?, updated_at = ? WHERE id = ?').run(
       'Pending',
       payload.now,
       payload.bookingId
@@ -230,16 +230,16 @@ export const paymentModel = {
     return this.findPaymentById(db, payload.id);
   },
 
-  updatePendingPaymentMethod(db, { paymentId, paymentMethod, paymentChannelLabel, now }) {
-    db.prepare(
+  async updatePendingPaymentMethod(db, { paymentId, paymentMethod, paymentChannelLabel, now }) {
+    await db.prepare(
       `UPDATE payments
        SET payment_method = ?, payment_channel_label = ?, updated_at = ?
        WHERE id = ?`
     ).run(paymentMethod, paymentChannelLabel, now, paymentId);
   },
 
-  markPaymentFailed(db, { paymentId, bookingId, gatewayPaymentId, failureReason, now }) {
-    db.prepare(
+  async markPaymentFailed(db, { paymentId, bookingId, gatewayPaymentId, failureReason, now }) {
+    await db.prepare(
       `UPDATE payments
        SET status = 'Failed',
            gateway_payment_id = ?,
@@ -248,15 +248,15 @@ export const paymentModel = {
        WHERE id = ?`
     ).run(gatewayPaymentId, failureReason, now, paymentId);
 
-    db.prepare('UPDATE bookings SET payment_status = ?, updated_at = ? WHERE id = ?').run(
+    await db.prepare('UPDATE bookings SET payment_status = ?, updated_at = ? WHERE id = ?').run(
       'Failed',
       now,
       bookingId
     );
   },
 
-  markPaymentPending(db, { paymentId, bookingId, gatewayPaymentId, now }) {
-    db.prepare(
+  async markPaymentPending(db, { paymentId, bookingId, gatewayPaymentId, now }) {
+    await db.prepare(
       `UPDATE payments
        SET status = 'Pending',
            gateway_payment_id = ?,
@@ -265,15 +265,15 @@ export const paymentModel = {
        WHERE id = ?`
     ).run(gatewayPaymentId, now, paymentId);
 
-    db.prepare('UPDATE bookings SET payment_status = ?, updated_at = ? WHERE id = ?').run(
+    await db.prepare('UPDATE bookings SET payment_status = ?, updated_at = ? WHERE id = ?').run(
       'Pending',
       now,
       bookingId
     );
   },
 
-  completePaymentAndCreateInvoice(db, { paymentRow, bookingRow, gatewayPaymentId, now }) {
-    db.prepare(
+  async completePaymentAndCreateInvoice(db, { paymentRow, bookingRow, gatewayPaymentId, now }) {
+    await db.prepare(
       `UPDATE payments
        SET status = 'Success',
            gateway_payment_id = ?,
@@ -284,7 +284,7 @@ export const paymentModel = {
     ).run(gatewayPaymentId, now, now, paymentRow.id);
 
     const nextBookingStatus = bookingRow.status === 'Pending' ? 'Confirmed' : bookingRow.status;
-    db.prepare(
+    await db.prepare(
       `UPDATE bookings
        SET payment_status = 'Paid',
            status = ?,
@@ -292,9 +292,9 @@ export const paymentModel = {
        WHERE id = ?`
     ).run(nextBookingStatus, now, bookingRow.id);
 
-    let invoiceRow = db
-      .prepare('SELECT * FROM invoices WHERE booking_id = ?')
-      .get(bookingRow.id);
+    let invoiceRow = await db.
+    prepare('SELECT * FROM invoices WHERE booking_id = ?').
+    get(bookingRow.id);
 
     if (!invoiceRow) {
       const invoiceId = `inv_${crypto.randomUUID().slice(0, 8)}`;
@@ -302,7 +302,7 @@ export const paymentModel = {
       const suffix = Math.floor(100000 + Math.random() * 900000);
       const invoiceNumber = `INV-${year}-${suffix}`;
 
-      db.prepare(
+      await db.prepare(
         `INSERT INTO invoices (
           id, invoice_number, payment_id, booking_id, booking_reference, user_id,
           customer_name, customer_email, customer_phone, destination, package_name,
@@ -332,49 +332,49 @@ export const paymentModel = {
         now
       );
 
-      invoiceRow = db.prepare('SELECT * FROM invoices WHERE id = ?').get(invoiceId);
+      invoiceRow = await db.prepare('SELECT * FROM invoices WHERE id = ?').get(invoiceId);
     }
 
     return {
-      payment: this.findPaymentById(db, paymentRow.id),
-      invoice: invoiceRow,
+      payment: await this.findPaymentById(db, paymentRow.id),
+      invoice: invoiceRow
     };
   },
 
-  findInvoicesByUser(db, user, { search = '' } = {}) {
-    const rows = db
-      .prepare(
-        `SELECT * FROM invoices
+  async findInvoicesByUser(db, user, { search = '' } = {}) {
+    const rows = await db.
+    prepare(
+      `SELECT * FROM invoices
          WHERE user_id = ? OR (user_id IS NULL AND LOWER(customer_email) = LOWER(?))
          ORDER BY issued_at DESC`
-      )
-      .all(user.id, user.email);
+    ).
+    all(user.id, user.email);
 
     const normalizedSearch = String(search || '').trim().toLowerCase();
     if (!normalizedSearch) return rows;
 
     return rows.filter((row) => {
       const haystack = [
-        row.invoice_number,
-        row.booking_reference,
-        row.destination,
-        row.package_name,
-        row.transaction_id,
-      ]
-        .filter(Boolean)
-        .join(' ')
-        .toLowerCase();
+      row.invoice_number,
+      row.booking_reference,
+      row.destination,
+      row.package_name,
+      row.transaction_id].
+
+      filter(Boolean).
+      join(' ').
+      toLowerCase();
       return haystack.includes(normalizedSearch);
     });
   },
 
-  findInvoiceById(db, id) {
-    return db
-      .prepare('SELECT * FROM invoices WHERE id = ? OR invoice_number = ? OR booking_id = ?')
-      .get(id, id, id);
+  async findInvoiceById(db, id) {
+    return await db.
+    prepare('SELECT * FROM invoices WHERE id = ? OR invoice_number = ? OR booking_id = ?').
+    get(id, id, id);
   },
 
-  findInvoiceByBookingId(db, bookingId) {
-    return db.prepare('SELECT * FROM invoices WHERE booking_id = ?').get(bookingId);
-  },
+  async findInvoiceByBookingId(db, bookingId) {
+    return await db.prepare('SELECT * FROM invoices WHERE booking_id = ?').get(bookingId);
+  }
 };
